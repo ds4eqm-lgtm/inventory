@@ -209,8 +209,9 @@ header h1{
 
 .undo-btn{color:#1f5fa0 !important;}
 .ver-tag{display:inline-block;white-space:nowrap;background:#FFD54A;color:#16202A;border-radius:6px;padding:1px 7px;font-weight:800;letter-spacing:0;margin-right:2px;}
-.upd-bar{display:none;position:sticky;top:0;z-index:50;align-items:center;gap:8px;padding:9px 12px;background:#FFD54A;color:#16202A;font-size:13.5px;font-weight:700;}
+.upd-bar{display:none;position:sticky;top:0;z-index:50;align-items:center;flex-wrap:wrap;gap:8px;padding:9px 12px;background:#FFD54A;color:#16202A;font-size:13.5px;font-weight:700;}
 .upd-bar span{flex:1;text-align:left;}
+.upd-bar .ub{flex-basis:100%;height:10px;background:#fff7d1;border-radius:5px;overflow:hidden}.upd-bar .ub i{display:block;height:100%;width:0;background:#1b6e3c;transition:width .3s}
 .upd-bar button{border:none;border-radius:8px;padding:7px 11px;font-size:13px;font-weight:800;cursor:pointer;}
 #updGo{background:#1B6E4A;color:#fff}#updLater{background:rgba(0,0,0,.08);color:#16202A}
 [data-lbl],.cat-title{position:relative;}
@@ -818,10 +819,10 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
 
 <div id="appRoot" class="hidden">
 
-<div class="upd-bar" id="updBar"><span id="updText">새 버전이 있습니다. 업데이트하시겠습니까?</span><button type="button" id="updGo">업데이트</button><button type="button" id="updLater">나중에</button></div>
+<div class="upd-bar" id="updBar"><span id="updText">새 버전이 있습니다. 업데이트하시겠습니까?</span><button type="button" id="updGo">업데이트</button><button type="button" id="updLater">나중에</button><div class="ub" id="updUb" style="display:none"><i id="updB"></i></div></div>
 <header>
   <div class="header-top">
-    <div class="title-wrap"><h1 class="h1-ver"><span class="status-dot" id="statusDot"></span><span class="ver-tag">ver 0.19</span><span data-lbl="title">새로고침 재고관리</span></h1><div class="sync-line"><span class="sync-time" id="syncTime">동기화 중…</span><button type="button" class="sync-btn" id="btnSync" title="지금 최신 자료로 다시 맞추기">⟳ 동기화</button></div></div>
+    <div class="title-wrap"><h1 class="h1-ver"><span class="status-dot" id="statusDot"></span><span class="ver-tag">ver 0.20</span><span data-lbl="title">새로고침 재고관리</span></h1><div class="sync-line"><span class="sync-time" id="syncTime">동기화 중…</span><button type="button" class="sync-btn" id="btnSync" title="지금 최신 자료로 다시 맞추기">⟳ 동기화</button></div></div>
     <button type="button" class="user-chip empty" id="userChip">이름 정하기</button>
   </div>
   <button type="button" class="inst-btn" id="btnInst">바탕화면에 바로가기 만들기</button>
@@ -2841,19 +2842,33 @@ function applyDeepCat(){
 }
 
 // 0.5 새 버전 알림: 켤 때 version.json을 보고, 더 새 판이 있으면 왼쪽 위에 알림. [업데이트] 한 번이면 새 판으로 다시 열림 (재고 기록은 그대로)
-const APP_VER = '0.19';
+const APP_VER = '0.20';
 const VER_URL = 'https://ds4eqm-lgtm.github.io/inventory/version.json';
 function verNum(v){ const p = String(v||'0').split('.'); return [parseInt(p[0])||0, parseInt(p[1])||0]; }
 function verNewer(a, b){ const x = verNum(a), y = verNum(b); return x[0] > y[0] || (x[0] === y[0] && x[1] > y[1]); }
+// 0.20 저절로 바꾸는 동안 지금 하는 일·막대·% 보이기
+function updShow(t, p){ const b = document.getElementById('updBar'); b.style.display = 'flex'; document.getElementById('updText').textContent = t;
+  document.getElementById('updGo').style.display = 'none'; document.getElementById('updLater').style.display = 'none';
+  document.getElementById('updUb').style.display = 'block'; document.getElementById('updB').style.width = Math.max(0, Math.min(100, p)) + '%'; }
+let updAt = 0, updRun = false;
+function updGoNow(v, url){ updRun = true; updShow('① 새 판 ' + v + ' 받는 중 0%', 0);
+  let p = 0; const t1 = setInterval(()=>{ p = Math.min(90, p + 15); updShow('① 새 판 ' + v + ' 받는 중 ' + p + '%', p); }, 200);
+  const fin = ()=>{ clearInterval(t1); let q = 0; updShow('① 새 판 100% 받음 ✔ → ② 설치 중 0%', 0);
+    const t2 = setInterval(()=>{ q = Math.min(100, q + 20); updShow('① 새 판 100% 받음 ✔ → ② 설치 중 ' + q + '%', q); if(q >= 100){ clearInterval(t2); location.replace(url); } }, 150); };
+  let done = false; const once = ()=>{ if(done) return; done = true; fin(); };
+  fetch(url.split('#')[0], { cache:'reload' }).catch(()=>{}).then(once); setTimeout(once, 8000); }
+(function(){ try{ const q = new URLSearchParams(location.search).get('v'); if(q && q === APP_VER && sessionStorage.getItem('serogochim_auto_' + q)){
+  updShow('② 설치 100% ✔ 새 판(' + APP_VER + ')으로 바뀌었습니다. 재고 기록은 그대로입니다.', 100); setTimeout(()=>{ document.getElementById('updBar').style.display = 'none'; }, 8000); } }catch(e){} })();
 function checkUpdate(){
+  if(updRun) return; updAt = Date.now();
   fetch(VER_URL + '?t=' + Date.now(), { cache:'no-store' }).then(r=> r.ok ? r.json() : null).then(j=>{
     if(!j || !j.ver || !verNewer(j.ver, APP_VER)) return;
     let n = 0; try{ n = parseInt(sessionStorage.getItem('serogochim_auto_' + j.ver) || '0', 10) || 0; }catch(e){}
     if(n < 2 && location.protocol !== 'file:'){ const go = ()=>{ const a = document.activeElement;
-        if(document.querySelector('.overlay.open') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){ setTimeout(go, 5000); return; }
+        if(document.querySelector('.overlay.open') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){ updShow('새 판 ' + j.ver + '이 있습니다. 적고 있는 것을 마치면 저절로 바뀝니다.', 0); setTimeout(go, 4000); return; }
         try{ sessionStorage.setItem('serogochim_auto_' + j.ver, String(n + 1)); }catch(e){}
         const u = location.href.split('#')[0].split('?')[0];
-        location.replace(u + '?' + (APPQ ? 'app=' + encodeURIComponent(APPQ) + '&' : '') + 'v=' + encodeURIComponent(j.ver) + '&r=' + Date.now().toString(36) + (location.hash || '')); };
+        updGoNow(j.ver, u + '?' + (APPQ ? 'app=' + encodeURIComponent(APPQ) + '&' : '') + 'v=' + encodeURIComponent(j.ver) + '&r=' + Date.now().toString(36) + (location.hash || '')); };
       go(); return; }
     try{ if(sessionStorage.getItem('serogochim_upd_later') === j.ver) return; }catch(e){}
     const b = document.getElementById('updBar');
@@ -2866,6 +2881,7 @@ function checkUpdate(){
 }
 checkUpdate();
 setInterval(checkUpdate, 30 * 60 * 1000);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && Date.now() - updAt > 10 * 60 * 1000) checkUpdate(); });
 
 // 0.5 지금 접속 중: 켜 둔 휴대폰·PC마다 30초마다 "살아 있음"을 남기고, 2분 안에 소식이 있는 사람만 보여 준다
 const presenceCol = collection(db, 'presence');
