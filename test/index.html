@@ -73,6 +73,7 @@ header h1{
 .h1-ver .ver-tag{font-size:13px;}
 .sync-time{font-size:12px;margin-top:3px;color:#9FE3B4;font-weight:600;}
 .sync-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.upd-now{margin-left:6px;background:rgba(255,213,74,.22);border-color:rgba(255,213,74,.7);color:#FFE38A;}
 .sync-btn{margin-top:3px;border:1px solid rgba(159,227,180,.6);background:rgba(159,227,180,.12);color:#C9F5DA;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;cursor:pointer;}
 .sync-btn:hover{background:rgba(159,227,180,.25);}
 .sync-btn.spin{opacity:.6;pointer-events:none;}
@@ -822,7 +823,7 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
 <div class="upd-bar" id="updBar"><span id="updText">새 버전이 있습니다. 업데이트하시겠습니까?</span><button type="button" id="updGo">업데이트</button><button type="button" id="updLater">나중에</button><div class="ub" id="updUb" style="display:none"><i id="updB"></i></div></div>
 <header>
   <div class="header-top">
-    <div class="title-wrap"><h1 class="h1-ver"><span class="status-dot" id="statusDot"></span><span class="ver-tag">ver 0.21</span><span data-lbl="title">새로고침 재고관리</span></h1><div class="sync-line"><span class="sync-time" id="syncTime">동기화 중…</span><button type="button" class="sync-btn" id="btnSync" title="지금 최신 자료로 다시 맞추기">⟳ 동기화</button></div></div>
+    <div class="title-wrap"><h1 class="h1-ver"><span class="status-dot" id="statusDot"></span><span class="ver-tag">ver 0.22</span><span data-lbl="title">새로고침 재고관리</span></h1><div class="sync-line"><span class="sync-time" id="syncTime">동기화 중…</span><button type="button" class="sync-btn" id="btnSync" title="지금 최신 자료로 다시 맞추기">⟳ 동기화</button><button type="button" class="sync-btn upd-now" id="btnUpdNow" title="지금 바로 새 판이 있는지 보고, 있으면 받아서 바꿉니다 (재고 기록은 그대로)">⟳ 업데이트</button></div></div>
     <button type="button" class="user-chip empty" id="userChip">이름 정하기</button>
   </div>
   <button type="button" class="inst-btn" id="btnInst">바탕화면에 바로가기 만들기</button>
@@ -2856,7 +2857,7 @@ function applyDeepCat(){
 }
 
 // 0.5 새 버전 알림: 켤 때 version.json을 보고, 더 새 판이 있으면 왼쪽 위에 알림. [업데이트] 한 번이면 새 판으로 다시 열림 (재고 기록은 그대로)
-const APP_VER = '0.21';
+const APP_VER = '0.22';
 const VER_URL = 'https://ds4eqm-lgtm.github.io/inventory/version.json';
 function verNum(v){ const p = String(v||'0').split('.'); return [parseInt(p[0])||0, parseInt(p[1])||0]; }
 function verNewer(a, b){ const x = verNum(a), y = verNum(b); return x[0] > y[0] || (x[0] === y[0] && x[1] > y[1]); }
@@ -2894,6 +2895,20 @@ function checkUpdate(){
   }).catch(()=>{});
 }
 checkUpdate();
+// 0.22 맨 위 [⟳ 업데이트]: 지금 바로 새 판 확인 → 있으면 받기 N% → 설치 N%, 없으면 "최신판입니다"
+document.getElementById('btnUpdNow').addEventListener('click', ()=>{
+  if(updRun){ shToast('이미 새 판으로 바꾸는 중입니다', 4000); return; }
+  const btn = document.getElementById('btnUpdNow'); btn.textContent = '⟳ 확인 중…'; btn.disabled = true;
+  const back = ()=>{ btn.textContent = '⟳ 업데이트'; btn.disabled = false; };
+  fetch(VER_URL + '?t=' + Date.now(), { cache:'no-store' }).then(r=> r.ok ? r.json() : null).then(j=>{
+    back();
+    if(!j || !j.ver){ shToast('새 판을 확인하지 못했습니다. 인터넷을 확인한 뒤 다시 눌러 주세요', 7000); return; }
+    if(!verNewer(j.ver, APP_VER)){ shToast('지금 쓰는 ver ' + APP_VER + '가 최신판입니다', 6000); return; }
+    try{ sessionStorage.setItem('serogochim_auto_' + j.ver, '1'); }catch(e){}
+    const u = location.protocol === 'file:' ? SHARE_URL : location.href.split('#')[0].split('?')[0];
+    updGoNow(j.ver, u + '?' + (APPQ ? 'app=' + encodeURIComponent(APPQ) + '&' : '') + 'v=' + encodeURIComponent(j.ver) + '&r=' + Date.now().toString(36) + (location.hash || ''));
+  }).catch(()=>{ back(); shToast('새 판을 확인하지 못했습니다. 인터넷을 확인한 뒤 다시 눌러 주세요', 7000); });
+});
 setInterval(checkUpdate, 30 * 60 * 1000);
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && Date.now() - updAt > 10 * 60 * 1000) checkUpdate(); });
 
