@@ -826,7 +826,7 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
 <div class="upd-bar" id="updBar"><span id="updText">새 버전이 있습니다. 업데이트하시겠습니까?</span><button type="button" id="updGo">업데이트</button><button type="button" id="updLater">나중에</button><div class="ub" id="updUb" style="display:none"><i id="updB"></i></div></div>
 <header>
   <div class="header-top">
-    <div class="title-wrap"><h1 class="h1-ver"><img class="app-ico" id="appIco" src="icon-192.png?v=24" alt="INVENTORY" title="새로고침 재고관리 아이콘 (INVENTORY / 인벤토리, 재고). 모바일 폰 홈 화면·PC 바탕화면 아이콘도 이 그림입니다"><span class="status-dot" id="statusDot"></span><span class="ver-tag">ver 0.24</span><span data-lbl="title">새로고침 재고관리</span></h1><div class="sync-line"><span class="sync-time" id="syncTime">동기화 중…</span><button type="button" class="sync-btn" id="btnSync" title="지금 최신 자료로 다시 맞추기">⟳ 동기화</button></div></div>
+    <div class="title-wrap"><h1 class="h1-ver"><img class="app-ico" id="appIco" src="icon-192.png?v=24" alt="INVENTORY" title="새로고침 재고관리 아이콘 (INVENTORY / 인벤토리, 재고). 모바일 폰 홈 화면·PC 바탕화면 아이콘도 이 그림입니다"><span class="status-dot" id="statusDot"></span><span class="ver-tag">ver 0.25</span><span data-lbl="title">새로고침 재고관리</span></h1><div class="sync-line"><span class="sync-time" id="syncTime">동기화 중…</span><button type="button" class="sync-btn" id="btnSync" title="지금 최신 자료로 다시 맞추기">⟳ 동기화</button></div></div>
     <div class="top-right"><button type="button" class="sync-btn upd-now" id="btnUpdNow" title="지금 바로 새 판이 있는지 보고, 있으면 받아서 바꿉니다 (재고 기록은 그대로)">⟳ 업데이트</button><button type="button" class="user-chip empty" id="userChip">이름 정하기</button></div>
   </div>
   <button type="button" class="inst-btn" id="btnInst">바탕화면에 바로가기 만들기</button>
@@ -2688,7 +2688,7 @@ const scPlainChrome = /Chrome\//.test(scUA) && !/Edg\/|OPR\/|Whale\/|SamsungBrow
 const scMac = /Macintosh|Mac OS X/.test(scUA) && !shIOS;
 const scInApp = /KAKAOTALK|NAVER\(|NAVER\b|Line\/|BAND\/|FB_IAB|FBAN|Instagram|DaumApps|; wv\)|flow/i.test(scUA), scKakao = /KAKAOTALK/i.test(scUA);
 const scStandalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-if(scStandalone) document.getElementById('btnInst').style.display = 'none';
+if(scStandalone && (shAnd || shIOS)) document.getElementById('btnInst').style.display = 'none';  // 0.25 PC는 앱 창 안에서도 단추를 보여 준다
 function scDownload(name, blob){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(()=>{ try{ URL.revokeObjectURL(a.href); a.remove(); }catch(e){} }, 4000); }
 function scEsc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function scUuid(){ return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c=>{ const r = Math.random()*16|0; return (c==='x' ? r : (r&3|8)).toString(16).toUpperCase(); }); }
@@ -2797,7 +2797,21 @@ function doShortcut(){
   linuxShortcut();
 }
 function askYes(msg, fn){ instSheet('바로가기', msg, fn); document.getElementById('instGo').textContent = '예'; document.getElementById('instClose').textContent = '아니오'; }
-document.getElementById('btnInst').addEventListener('click', ()=>{ SC = SC_MAIN;
+// 0.25 PC: 단추 → "바탕화면에 애플리케이션을 설치하시겠습니까?" → [네] 하나로 설치
+function pcInstall(){ SC = SC_MAIN; mfBack();
+  if(instEv && instEvKey === 'main'){ const e = instEv; instEv = null;
+    try{ e.prompt(); e.userChoice.then(r=>{ if(r && r.outcome === 'accepted') shToast('설치했습니다. 바탕화면에 새로고침 재고관리 아이콘이 생깁니다', 9000); else pcFile(); }).catch(()=> pcFile()); }catch(x){ pcFile(); } return; }
+  pcFile(); }
+function pcFile(){
+  if(scWin){ scDownload('serogochim_icon.bat', new Blob([winIconBat({ desk:true, start:true, auto:false })], { type:'application/octet-stream' }));
+    instSheet('마지막 한 번만 눌러 주세요', '이 PC에는 이미 설치된 적이 있어 브라우저가 설치 창을 다시 띄우지 않습니다. 그래서 아이콘을 만드는 작은 파일 <b>serogochim_icon</b>을 받았습니다.<br><br>화면 오른쪽 위(또는 아래)의 <b>다운로드 표시</b>에서 <b>serogochim_icon</b>을 누르세요. "위험할 수 있습니다"가 뜨면 <b>[유지]</b> → 다시 누르기, 파란 창이 뜨면 <b>[추가 정보] → [실행]</b>을 누르세요.<br><br>바탕화면과 시작 메뉴에 INVENTORY 아이콘이 생기고, 파일은 스스로 지워집니다. 재고 기록은 그대로입니다.');
+    return; }
+  if(scMac){ macShortcut(); return; }
+  linuxShortcut(); }
+document.getElementById('btnInst').addEventListener('click', ()=>{
+  if(!shAnd && !shIOS){ try{ localStorage.setItem('serogochim_sc_made', '1'); }catch(e){}
+    askYes('바탕화면에 애플리케이션을 설치하시겠습니까?', pcInstall); document.getElementById('instTitle').textContent = '바탕화면에 설치'; document.getElementById('instGo').textContent = '네'; return; }
+  SC = SC_MAIN;
   if(instEv && !scWin){ try{ localStorage.setItem('serogochim_sc_made', '1'); }catch(e){} doShortcut(); return; }  // 휴대폰 크롬은 자기 "설치하시겠습니까?" 창이 바로 뜨므로 한 번만 묻게
   let had = false; try{ had = !!localStorage.getItem('serogochim_sc_made'); localStorage.setItem('serogochim_sc_made', '1'); }catch(e){}
   scChoose(); });
@@ -2860,7 +2874,7 @@ function applyDeepCat(){
 }
 
 // 0.5 새 버전 알림: 켤 때 version.json을 보고, 더 새 판이 있으면 왼쪽 위에 알림. [업데이트] 한 번이면 새 판으로 다시 열림 (재고 기록은 그대로)
-const APP_VER = '0.24';
+const APP_VER = '0.25';
 const VER_URL = 'https://ds4eqm-lgtm.github.io/inventory/version.json';
 function verNum(v){ const p = String(v||'0').split('.'); return [parseInt(p[0])||0, parseInt(p[1])||0]; }
 function verNewer(a, b){ const x = verNum(a), y = verNum(b); return x[0] > y[0] || (x[0] === y[0] && x[1] > y[1]); }
