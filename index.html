@@ -826,7 +826,7 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
 <div class="upd-bar" id="updBar"><span id="updText">새 버전이 있습니다. 업데이트하시겠습니까?</span><button type="button" id="updGo">업데이트</button><button type="button" id="updLater">나중에</button><div class="ub" id="updUb" style="display:none"><i id="updB"></i></div></div>
 <header>
   <div class="header-top">
-    <div class="title-wrap"><h1 class="h1-ver"><img class="app-ico" id="appIco" src="icon-192.png?v=24" alt="INVENTORY" title="새로고침 재고관리 아이콘 (INVENTORY / 인벤토리, 재고). 모바일 폰 홈 화면·PC 바탕화면 아이콘도 이 그림입니다"><span class="status-dot" id="statusDot"></span><span class="ver-tag">ver 0.26</span><span data-lbl="title">새로고침 재고관리</span></h1><div class="sync-line"><span class="sync-time" id="syncTime">동기화 중…</span><button type="button" class="sync-btn" id="btnSync" title="지금 최신 자료로 다시 맞추기">⟳ 동기화</button></div></div>
+    <div class="title-wrap"><h1 class="h1-ver"><img class="app-ico" id="appIco" src="icon-192.png?v=24" alt="INVENTORY" title="새로고침 재고관리 아이콘 (INVENTORY / 인벤토리, 재고). 모바일 폰 홈 화면·PC 바탕화면 아이콘도 이 그림입니다"><span class="status-dot" id="statusDot"></span><span class="ver-tag">ver 0.27</span><span data-lbl="title">새로고침 재고관리</span></h1><div class="sync-line"><span class="sync-time" id="syncTime">동기화 중…</span><button type="button" class="sync-btn" id="btnSync" title="지금 최신 자료로 다시 맞추기">⟳ 동기화</button></div></div>
     <div class="top-right"><button type="button" class="sync-btn upd-now" id="btnUpdNow" title="지금 바로 새 판이 있는지 보고, 있으면 받아서 바꿉니다 (재고 기록은 그대로)">⟳ 업데이트</button><button type="button" class="user-chip empty" id="userChip">이름 정하기</button></div>
   </div>
   <button type="button" class="inst-btn" id="btnInst">바탕화면에 바로가기 만들기</button>
@@ -2874,7 +2874,7 @@ function applyDeepCat(){
 }
 
 // 0.5 새 버전 알림: 켤 때 version.json을 보고, 더 새 판이 있으면 왼쪽 위에 알림. [업데이트] 한 번이면 새 판으로 다시 열림 (재고 기록은 그대로)
-const APP_VER = '0.26';
+const APP_VER = '0.27';
 const VER_URL = 'https://ds4eqm-lgtm.github.io/inventory/version.json';
 function verNum(v){ const p = String(v||'0').split('.'); return [parseInt(p[0])||0, parseInt(p[1])||0]; }
 function verNewer(a, b){ const x = verNum(a), y = verNum(b); return x[0] > y[0] || (x[0] === y[0] && x[1] > y[1]); }
