@@ -75,6 +75,7 @@ header h1{
 .sync-time{font-size:12px;margin-top:3px;color:#9FE3B4;font-weight:600;}
 .sync-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .top-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none;align-self:flex-start;}
+.top-right .tr-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .top-right .upd-now{margin:0;font-size:13px;padding:5px 12px;white-space:nowrap;}
 .upd-now{background:rgba(255,213,74,.22);border-color:rgba(255,213,74,.7);color:#FFE38A;}
 .sync-btn{margin-top:3px;border:1px solid rgba(159,227,180,.6);background:rgba(159,227,180,.12);color:#C9F5DA;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;cursor:pointer;}
@@ -826,10 +827,9 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
 <div class="upd-bar" id="updBar"><span id="updText">새 버전이 있습니다. 업데이트하시겠습니까?</span><button type="button" id="updGo">업데이트</button><button type="button" id="updLater">나중에</button><div class="ub" id="updUb" style="display:none"><i id="updB"></i></div></div>
 <header>
   <div class="header-top">
-    <div class="title-wrap"><h1 class="h1-ver"><img class="app-ico" id="appIco" src="icon-192.png?v=24" alt="INVENTORY" title="새로고침 재고관리 아이콘 (INVENTORY / 인벤토리, 재고). 모바일 폰 홈 화면·PC 바탕화면 아이콘도 이 그림입니다"><span class="status-dot" id="statusDot"></span><span class="ver-tag">ver 0.27</span><span data-lbl="title">새로고침 재고관리</span></h1><div class="sync-line"><span class="sync-time" id="syncTime">동기화 중…</span><button type="button" class="sync-btn" id="btnSync" title="지금 최신 자료로 다시 맞추기">⟳ 동기화</button></div></div>
-    <div class="top-right"><button type="button" class="sync-btn upd-now" id="btnUpdNow" title="지금 바로 새 판이 있는지 보고, 있으면 받아서 바꿉니다 (재고 기록은 그대로)">⟳ 업데이트</button><button type="button" class="user-chip empty" id="userChip">이름 정하기</button></div>
+    <div class="title-wrap"><h1 class="h1-ver"><img class="app-ico" id="appIco" src="icon-192.png?v=24" alt="INVENTORY" title="새로고침 재고관리 아이콘 (INVENTORY / 인벤토리, 재고). 모바일 폰 홈 화면·PC 바탕화면 아이콘도 이 그림입니다"><span class="status-dot" id="statusDot"></span><span class="ver-tag">ver 0.28</span><span data-lbl="title">새로고침 재고관리</span></h1><div class="sync-line"><span class="sync-time" id="syncTime">동기화 중…</span><button type="button" class="sync-btn" id="btnSync" title="지금 최신 자료로 다시 맞추기">⟳ 동기화</button></div></div>
+    <div class="top-right"><div class="tr-row"><button type="button" class="sync-btn upd-now sc-now" id="btnInst" title="누르면 &quot;설치하시겠습니까?&quot;를 묻고, 컴퓨터(모바일 폰) 켤 때 같이 시작 · 시작 화면 고정 · 작업 표시줄 고정 · 바탕화면 바로가기 가운데 원하는 것을 체크로 골라 한 번에 만듭니다. 이미 있으면 새 아이콘으로 바꿉니다">📌 바탕화면 바로가기</button><button type="button" class="sync-btn upd-now" id="btnUpdNow" title="지금 바로 새 판이 있는지 보고, 있으면 받아서 바꿉니다 (재고 기록은 그대로)">⟳ 업데이트</button></div><button type="button" class="user-chip empty" id="userChip">이름 정하기</button></div>
   </div>
-  <button type="button" class="inst-btn" id="btnInst">바탕화면에 바로가기 만들기</button>
   <div class="online-row" id="onlineRow">지금 접속 중: 확인 중…</div>
   <div class="summary-row">
     <div class="summary-box">
@@ -2688,7 +2688,7 @@ const scPlainChrome = /Chrome\//.test(scUA) && !/Edg\/|OPR\/|Whale\/|SamsungBrow
 const scMac = /Macintosh|Mac OS X/.test(scUA) && !shIOS;
 const scInApp = /KAKAOTALK|NAVER\(|NAVER\b|Line\/|BAND\/|FB_IAB|FBAN|Instagram|DaumApps|; wv\)|flow/i.test(scUA), scKakao = /KAKAOTALK/i.test(scUA);
 const scStandalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-if(scStandalone && (shAnd || shIOS)) document.getElementById('btnInst').style.display = 'none';  // 0.25 PC는 앱 창 안에서도 단추를 보여 준다
+/* 0.28 (지침 37): 모바일 폰 앱 화면에서도 단추를 보여 준다 */  // 0.25 PC는 앱 창 안에서도 단추를 보여 준다
 function scDownload(name, blob){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(()=>{ try{ URL.revokeObjectURL(a.href); a.remove(); }catch(e){} }, 4000); }
 function scEsc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function scUuid(){ return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c=>{ const r = Math.random()*16|0; return (c==='x' ? r : (r&3|8)).toString(16).toUpperCase(); }); }
@@ -2702,7 +2702,7 @@ function winIconPs(where){ const W = typeof where === "object" && where ? where 
     "$url=" + psq(SC.url), "$name=" + psq(SC.name), "$pref=" + psq(pref),
     "$h=Join-Path $env:LOCALAPPDATA 'SerogochimStock'; New-Item -ItemType Directory -Force $h | Out-Null",
     "$ico=Join-Path $h 'serogochim_21.ico'",
-    "[IO.File]::WriteAllBytes($ico,[Convert]::FromBase64String(" + psq(ICONICO_B64) + "))",
+    "try{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12}catch{}; Invoke-WebRequest -UseBasicParsing 'https://ds4eqm-lgtm.github.io/inventory/favicon.ico?v=" + ICON_V + "' -OutFile $ico",
     "$pf=$env:ProgramFiles; $px=${env:ProgramFiles(x86)}; $la=$env:LOCALAPPDATA",
     "$c=@{chrome=@(\"$pf\\Google\\Chrome\\Application\\chrome.exe\",\"$px\\Google\\Chrome\\Application\\chrome.exe\",\"$la\\Google\\Chrome\\Application\\chrome.exe\");edge=@(\"$px\\Microsoft\\Edge\\Application\\msedge.exe\",\"$pf\\Microsoft\\Edge\\Application\\msedge.exe\");whale=@(\"$pf\\Naver\\Naver Whale\\Application\\whale.exe\",\"$px\\Naver\\Naver Whale\\Application\\whale.exe\",\"$la\\Naver\\Naver Whale\\Application\\whale.exe\")}",
     "$exe=$null; foreach($k in @($pref,'chrome','edge','whale')){ foreach($e in $c[$k]){ if(-not $exe -and (Test-Path $e)){$exe=$e} } }",
@@ -2714,8 +2714,13 @@ function winIconPs(where){ const W = typeof where === "object" && where ? where 
     "if($exe){$s.TargetPath=$exe; $s.Arguments='--app='+$url; $s.WorkingDirectory=Split-Path $exe}else{$s.TargetPath=$url}",
     "if(Test-Path $ico){$s.IconLocation=$ico+',0'}",
     "$s.Description=$name; $s.Save() }",
-    "try{& (Join-Path $env:SystemRoot 'System32\\ie4uinit.exe') -show}catch{}"
-  ].join('\r\n');
+    "try{& (Join-Path $env:SystemRoot 'System32\\ie4uinit.exe') -show}catch{}",
+    // 0.28 (지침 37): 시작 화면·작업 표시줄 고정을 해 보고, 윈도우가 막으면 한 번 누를 곳을 알려 준다
+    (W.startpin || W.bar) ? "$p=Join-Path ([Environment]::GetFolderPath('Programs')) ($name+'.lnk'); $tip=@(); function Pin($re){try{$v=@((New-Object -ComObject Shell.Application).Namespace((Split-Path $p)).ParseName((Split-Path $p -Leaf)).Verbs()|?{($_.Name -replace '&','') -match $re});if($v.Count){$v[0].DoIt();return 1}}catch{};0}" : '',
+    W.startpin ? "if(!(Pin '시작 화면에 고정|Pin to Start')){$tip+='시작 화면 고정: 시작 → 모든 앱 → '+$name+' 오른쪽 단추 → [시작 화면에 고정]'}" : '',
+    W.bar ? "if(!(Pin '작업 표시줄에 고정|Pin to taskbar')){$tip+='작업 표시줄 고정: 윈도우가 막습니다. 바탕화면 아이콘 오른쪽 단추 → [작업 표시줄에 고정] (윈도우 11은 [추가 옵션 표시] 안)'}" : '',
+    typeof where === 'object' ? "$m='바로가기를 만들었습니다.'; if($tip.Count){$m+=\"`n`n한 번만 직접 해 주세요:`n\"+($tip -join \"`n\")}; (New-Object -ComObject WScript.Shell).Popup($m,0,$name,64)|Out-Null" : ''
+  ].filter(Boolean).join('\r\n');
 }
 function winIconBat(where){ return '@echo off\r\npowershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand ' + scB64utf16(winIconPs(where)) + '\r\n(goto) 2>nul & del "%~f0"\r\n'; }
 const SC_WHERE = { desk:['serogochim_icon', '바탕화면에 아이콘이 생깁니다'], start:['serogochim_start', '시작 메뉴에 들어갑니다'], auto:['serogochim_auto', '컴퓨터를 켤 때마다 저절로 열립니다'], autooff:['serogochim_auto_off', '켤 때 자동으로 열기가 꺼집니다'] };
@@ -2731,18 +2736,20 @@ function scOptions(){ const phone = shAnd || shIOS;
 function scMake(where){
   if(where === 'desk'){ doShortcut(); return; }
   winIcon(where); }
-function scChoose(){
-  if(!scWin){ instSheet(SC === SC_MAIN ? '바로가기 설치' : SC.label + ' 바로가기', (shAnd || shIOS ? '홈 화면에' : '바탕화면에') + ' 바로가기를 설치하시겠습니까?', ()=> scMake('desk'));
-    document.getElementById('instGo').textContent = '설치'; document.getElementById('instClose').textContent = '닫기'; return; }
-  let had = {}; try{ had = JSON.parse(localStorage.getItem('serogochim_sc_pick') || '{}'); }catch(e){}
-  const pick = { desk: had.desk !== false, start: had.start !== false, auto: !!had.auto };
-  const row = (k, t)=> `<label class="sc-chk"><input type="checkbox" data-k="${k}" ${pick[k] ? 'checked' : ''}><span>${t}</span></label>`;
-  instSheet(SC === SC_MAIN ? '바로가기 설치' : SC.label + ' 바로가기 설치', '<div class="sc-opts">' + row('desk', '🖥️ 바탕화면에 바로가기') + row('start', '📋 시작 메뉴에 넣기') + row('auto', '⏻ 컴퓨터 켤 때 같이 시작')
-    + '<div class="sc-tip">작업 표시줄에 고정하려면 설치 뒤 아이콘을 오른쪽 단추로 눌러 [작업 표시줄에 고정]을 누르세요.</div></div>', ()=>{
-      const w = {}; document.querySelectorAll('#instText [data-k]').forEach(c=> w[c.dataset.k] = c.checked);
-      try{ localStorage.setItem('serogochim_sc_pick', JSON.stringify(w)); }catch(e){}
-      scInstallWin(w); });
-  document.getElementById('instGo').textContent = '설치'; document.getElementById('instClose').textContent = '닫기';
+function scChoose(had){  // 0.28 (지침 37): 같이 시작 / 시작 화면 고정 / 작업 표시줄 고정 / 바탕화면 바로가기를 체크로 고른다
+  let pk = {}; try{ pk = JSON.parse(localStorage.getItem('serogochim_sc_pick') || '{}'); }catch(e){}
+  const phone = shAnd || shIOS;
+  const rows = scWin ? [['auto','⏻ 컴퓨터 켤 때 같이 시작','윈도우를 켜면 저절로 열립니다',!!pk.auto,1],['startpin','📋 시작 화면 고정','시작 메뉴에 넣고 시작 화면에 고정해 봅니다',pk.startpin!==false,1],['bar','📌 작업 표시줄 고정','윈도우가 막으면 한 번 누를 곳을 알려 드립니다',pk.bar!==false,1],['desk','🖥️ 바탕화면 바로가기','바탕화면에 INVENTORY 아이콘을 만듭니다',pk.desk!==false,1]]
+    : phone ? [['auto','⏻ 모바일 폰 켤 때 같이 시작',shIOS?'아이폰·아이패드는 허락하지 않습니다':'웹 화면은 안드로이드가 저절로 켜지 못하게 막습니다',false,0],['startpin','📋 앱 목록에 넣기','홈 화면 아이콘을 만들면 함께 들어갑니다',true,0],['bar','📌 홈 화면 아래 줄(독) 고정','만든 아이콘을 길게 눌러 아래 줄로 옮겨 주세요',false,0],['desk','📱 홈 화면 아이콘','홈 화면에 INVENTORY 아이콘을 만듭니다',true,1]]
+    : [['auto','⏻ 컴퓨터 켤 때 같이 시작','설치 뒤 Dock 아이콘 오른쪽 단추 → [옵션] → [로그인 시 열기]',false,0],['startpin','📋 앱 목록에 넣기','설치하면 함께 들어갑니다',true,0],['bar','📌 Dock 고정','설치 뒤 Dock 아이콘 오른쪽 단추 → [옵션] → [Dock에 유지]',false,0],['desk','🖥️ 바탕화면 바로가기','바탕화면에 바로가기를 만듭니다',true,1]];
+  const row = r=> `<label class="sc-chk"${r[4]?'':' style="opacity:.55"'}><input type="checkbox" data-k="${r[0]}" ${r[3] ? 'checked' : ''} ${r[4] ? '' : 'disabled'}><span>${r[1]}<br><small>${r[2]}</small></span></label>`;
+  instSheet(had ? '바로가기를 새 아이콘으로 바꾸시겠습니까?' : '바탕화면 바로가기를 설치하시겠습니까?', '<div class="sc-opts">원하는 것을 체크하고 [설치]를 눌러 주세요.' + rows.map(row).join('') + (scWin ? '<div class="sc-tip">[설치]를 누르면 작은 파일 serogochim_icon을 받습니다. 한 번 열면 고른 곳에 아이콘이 생기고 결과 창이 뜹니다.</div>' : '') + '</div>', ()=>{
+      const w = {}; document.querySelectorAll('#instText [data-k]').forEach(c=>{ if(!c.disabled) w[c.dataset.k] = c.checked; });
+      try{ localStorage.setItem('serogochim_sc_pick', JSON.stringify(w)); localStorage.setItem('serogochim_icon_v', ICON_V); }catch(e){}
+      if(!scWin){ if(w.desk) doShortcut(); else shToast('고른 것이 없어 아무것도 만들지 않았습니다', 5000); return; }
+      w.start = !!(w.startpin || w.bar);
+      winIcon(w); });
+  document.getElementById('instGo').textContent = had ? '새 아이콘으로 설치' : '설치'; document.getElementById('instClose').textContent = '취소';
 }
 // 윈도우 설치: 크롬·엣지가 직접 설치할 수 있으면 그 창(바탕화면·시작 메뉴를 만들어 줌), 켤 때 같이 시작은 작은 파일로 덧붙임
 function scInstallWin(w){
@@ -2808,13 +2815,7 @@ function pcFile(){
     return; }
   if(scMac){ macShortcut(); return; }
   linuxShortcut(); }
-document.getElementById('btnInst').addEventListener('click', ()=>{
-  if(!shAnd && !shIOS){ try{ localStorage.setItem('serogochim_sc_made', '1'); }catch(e){}
-    askYes('새로고침 재고관리 바탕화면에 바로가기 실행하시겠습니까?', pcInstall); document.getElementById('instTitle').textContent = '바탕화면 바로가기'; document.getElementById('instGo').textContent = '네, 실행하기'; return; }
-  SC = SC_MAIN;
-  if(instEv && !scWin){ try{ localStorage.setItem('serogochim_sc_made', '1'); }catch(e){} doShortcut(); return; }  // 휴대폰 크롬은 자기 "설치하시겠습니까?" 창이 바로 뜨므로 한 번만 묻게
-  let had = false; try{ had = !!localStorage.getItem('serogochim_sc_made'); localStorage.setItem('serogochim_sc_made', '1'); }catch(e){}
-  scChoose(); });
+document.getElementById('btnInst').addEventListener('click', ()=>{ SC = SC_MAIN; let had = false; try{ had = !!localStorage.getItem('serogochim_sc_made'); localStorage.setItem('serogochim_sc_made', '1'); }catch(e){} scChoose(had); });  // 0.28 (지침 37) PC·모바일 폰 모두 체크로 고르기
 // 0.21 아이콘에 글자(INVENTORY)를 넣었으므로, 예전 아이콘을 만든 기기에는 한 번 바꿀지 묻는다
 const ICON_V = '24';
 document.getElementById('btnInst').addEventListener('click', ()=>{ try{ localStorage.setItem('serogochim_icon_v', ICON_V); }catch(e){} });
@@ -2874,7 +2875,7 @@ function applyDeepCat(){
 }
 
 // 0.5 새 버전 알림: 켤 때 version.json을 보고, 더 새 판이 있으면 왼쪽 위에 알림. [업데이트] 한 번이면 새 판으로 다시 열림 (재고 기록은 그대로)
-const APP_VER = '0.27';
+const APP_VER = '0.28';
 const VER_URL = 'https://ds4eqm-lgtm.github.io/inventory/version.json';
 function verNum(v){ const p = String(v||'0').split('.'); return [parseInt(p[0])||0, parseInt(p[1])||0]; }
 function verNewer(a, b){ const x = verNum(a), y = verNum(b); return x[0] > y[0] || (x[0] === y[0] && x[1] > y[1]); }
