@@ -827,7 +827,7 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
 <div class="upd-bar" id="updBar"><span id="updText">새 버전이 있습니다. 업데이트하시겠습니까?</span><button type="button" id="updGo">업데이트</button><button type="button" id="updLater">나중에</button><div class="ub" id="updUb" style="display:none"><i id="updB"></i></div></div>
 <header>
   <div class="header-top">
-    <div class="title-wrap"><h1 class="h1-ver"><img class="app-ico" id="appIco" src="icon-192.png?v=24" alt="INVENTORY" title="새로고침 재고관리 아이콘 (INVENTORY / 인벤토리, 재고). 모바일 폰 홈 화면·PC 바탕화면 아이콘도 이 그림입니다"><span class="status-dot" id="statusDot"></span><span class="ver-tag">ver 0.31</span><span data-lbl="title">새로고침 재고관리</span></h1><div class="sync-line"><span class="sync-time" id="syncTime">동기화 중…</span><button type="button" class="sync-btn" id="btnSync" title="지금 최신 자료로 다시 맞추기">⟳ 동기화</button></div></div>
+    <div class="title-wrap"><h1 class="h1-ver"><img class="app-ico" id="appIco" src="icon-192.png?v=24" alt="INVENTORY" title="새로고침 재고관리 아이콘 (INVENTORY / 인벤토리, 재고). 모바일 폰 홈 화면·PC 바탕화면 아이콘도 이 그림입니다"><span class="status-dot" id="statusDot"></span><span class="ver-tag">ver 0.35</span><span data-lbl="title">새로고침 재고관리</span></h1><div class="sync-line"><span class="sync-time" id="syncTime">동기화 중…</span><button type="button" class="sync-btn" id="btnSync" title="지금 최신 자료로 다시 맞추기">⟳ 동기화</button></div></div>
     <div class="top-right"><div class="tr-row"><button type="button" class="sync-btn upd-now sc-now" id="btnInst" title="누르면 &quot;설치하시겠습니까?&quot;를 묻고, 컴퓨터(모바일 폰) 켤 때 같이 시작 · 시작 화면 고정 · 작업 표시줄 고정 · 바탕화면 바로가기 가운데 원하는 것을 체크로 골라 한 번에 만듭니다. 이미 있으면 새 아이콘으로 바꿉니다">📌 바탕화면 바로가기</button><button type="button" class="sync-btn upd-now" id="btnUpdNow" title="지금 바로 새 판이 있는지 보고, 있으면 받아서 바꿉니다 (재고 기록은 그대로)">⟳ 업데이트</button></div><button type="button" class="user-chip empty" id="userChip">이름 정하기</button></div>
   </div>
   <div class="online-row" id="onlineRow">지금 접속 중: 확인 중…</div>
@@ -861,11 +861,13 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
 <div class="log-section">
   <div class="log-header">
     <span data-lbl="logTitle">변경 기록</span>
-    <button type="button" class="log-user-btn" id="btnUndoLast" style="background:#b3541e;color:#fff" title="바로 전에 누군가 한 작업(넣기·고치기·옮기기·지우기) 하나를 분류에 상관없이 취소합니다. 취소한 것도 기록에 남고 [📜 고친 이력]에서 [↷ 다시 하기]로 다시 돌릴 수 있습니다.">↶ 직전 취소</button>
+    <button type="button" class="log-user-btn" id="btnUndoLast" style="background:#b3541e;color:#fff" title="[◀ 뒤로 되돌리기] 바로 전에 누군가 한 작업(넣기·고치기·옮기기·지우기) 하나를 분류에 상관없이 뒤로 되돌립니다. 누르기 전에 무엇을 언제(연월일 시분초) 한 작업인지 보여 줍니다. 되돌린 것도 기록에 남고 [앞으로 되돌리기 ▶]로 다시 살립니다.">◀ 뒤로 되돌리기</button>
+    <button type="button" class="log-user-btn" id="btnRedoLast" style="background:#2e7d32;color:#fff" title="[앞으로 되돌리기 ▶] 뒤로 되돌린 것을 다시 살립니다. 누르기 전에 처음 한 시각과 뒤로 되돌린 시각(연월일 시분초)을 보여 줍니다.">앞으로 되돌리기 ▶</button>
     <button type="button" class="log-user-btn" id="btnHistAll" title="누가·언제(초까지)·무엇을 바꿨는지(전→후) 모두 보고, 어느 작업이든 [↶ 이 고침 전으로 되돌리기]로 그때 모습으로 돌립니다.">📜 고친 이력</button>
     <button type="button" class="log-user-btn" id="btnTrash">삭제 복구</button>
     <button type="button" class="log-user-btn" id="btnAdmPw" title="관리자 비밀번호 정하기·바꾸기 (두 번 넣기, 틀린 횟수 1~10번, 잠금 시간 1~10분, 지문으로 열기)">🔐 관리자 비밀번호</button>
   </div>
+  <div id="undoPeekLine" style="font-size:13px;color:#555;line-height:1.5;margin:2px 0 6px"></div>
   <div class="log-list" id="logList"></div>
 </div>
 
@@ -1419,7 +1421,7 @@ ADMLOCK.init({ name:'새로고침 재고관리', ns:'inv', shared:true, toast:(t
 document.getElementById('btnAdmPw').addEventListener('click', ()=> ADMLOCK.open());
 const undoCol = collection(db, 'undo');
 let undoList = [];
-onSnapshot(query(undoCol, orderBy('createdAt','desc'), limit(300)), (snap)=>{ undoList = snap.docs.map(d=>({ id:d.id, ...d.data() })); try{ invHistDraw && invHistDraw(); }catch(e){} });
+onSnapshot(query(undoCol, orderBy('createdAt','desc'), limit(300)), (snap)=>{ undoList = snap.docs.map(d=>({ id:d.id, ...d.data() })); try{ invHistDraw && invHistDraw(); }catch(e){} try{ undoPaint(); }catch(e){} });
 async function snapUndo(catIds, label, extra){
   try{
     catIds = [...new Set(catIds.filter(Boolean))];
@@ -1432,14 +1434,16 @@ async function undoCat(catId){
   const cname = (categories.find(c=>c.id===catId) || {}).name || '';
   const u = undoList.find(x=>!x.used && !x.isUndo && (x.catIds||[]).includes(catId));
   if(!u){ alert((catId === '__yard' ? '야적장' : cname) + ' 분류에는 되돌릴 작업이 없어요'); return; }
-  if(!confirm(`바로 전 작업을 되돌릴까요\n\n${u.label}\n(${u.author || ''} · ${fmtSec(u.createdAt)})\n\n되돌린 것도 기록에 남아요`)) return;
-  try{ await restoreSnaps([u], [u], '↶ 되돌림: ' + u.label); addLog(`[되돌리기] ${u.label} → 그 전으로 되돌림`); }
+  const T = fmtSec(u.createdAt);
+  if(!confirm(`이 분류에서 바로 전 작업을 뒤로 되돌릴까요\n\n「${u.label}」\n${u.author || ''} · 그 작업을 한 시각 ${T}\n\n되돌린 것도 기록에 남고 [앞으로 되돌리기 ▶]로 다시 살릴 수 있어요`)) return;
+  try{ await restoreSnaps([u], [u], `◀ 뒤로 되돌림: ${u.label} (그 기록을 고친 시각 ${T})`); addLog(`[뒤로 되돌리기] ${u.label} → 그 전으로 되돌림 (그 작업을 한 시각 ${T})`);
+    try{ invToast(`◀ 뒤로 되돌렸습니다: ${u.label}\n그 작업을 한 시각 ${T}`); }catch(e){} }
   catch(err){ console.error(err); alert('되돌리는 중 문제가 생겼어요. 잠시 후 다시 해주세요'); }
 }
 /* ===== 0.32 지침 50: 고친 이력 — 누가·언제(초까지)·무엇을(전→후), [↶ 직전 취소], [↶ 이 고침 전으로 되돌리기], [↷ 다시 하기] =====
    되돌릴 때마다 그 직전 모습도 따로 남겨(isUndo) 되돌림을 다시 하기로 되돌릴 수 있게 한다. */
 function fmtSec(ts){ const d = ts && ts.toDate ? ts.toDate() : null; if(!d) return '저장중'; const p=n=>String(n).padStart(2,'0'), h=d.getHours();
-  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+(h<12?'오전 ':'오후 ')+p(h%12||12)+'시 '+p(d.getMinutes())+'분 '+p(d.getSeconds())+'초'; }
+  return d.getFullYear()+'.'+p(d.getMonth()+1)+'.'+p(d.getDate())+' '+(h<12?'오전 ':'오후 ')+p(h%12||12)+'시 '+p(d.getMinutes())+'분 '+p(d.getSeconds())+'초'; }
 const tms = x => x && x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : Date.now();
 /* 여러 묶음(스냅샷) 가운데 분류마다 가장 이른 것으로 그 분류를 되돌림 */
 async function restoreSnaps(docs, markUsed, label, extra){
@@ -1457,14 +1461,29 @@ async function restoreSnaps(docs, markUsed, label, extra){
   const marks = markUsed.map(x=>({ type:'update', ref: doc(db,'undo', x.id), data: { used:true, usedBy: userName || '', usedAt: serverTimestamp() } }));
   await commitInChunks([...dels, ...sets, ...marks]);
 }
-/* ↶ 직전 취소: 아직 안 되돌린 가장 최근 작업 하나 (분류 상관없이) */
+/* 0.35 지침 51·52·53: [◀ 뒤로 되돌리기]·[앞으로 되돌리기 ▶] 짝, 누르기 전 미리 보기, 알림·기록에 연월일 시분초 */
+const backNext = ()=>undoList.find(x=>!x.used && !x.isUndo) || null;
+function fwdNext(){ for(const x of undoList){ if(x.used) continue; return x.isUndo ? x : null; } return null; }
+function origOf(r){ const L = undoList.filter(x=>(r.of||[]).includes(x.id)); return L.length ? L.reduce((a,b)=>tms(a)<tms(b)?a:b) : null; }
+const origLab = r => String(r.label||'').replace(/^(↶|◀) ?(직전 취소: |뒤로 되돌림: )?/,'').replace(/ \(그 기록을 고친 시각 [^)]*\)$/,'');
+function undoPeek(){ const b = backNext(), f = fwdNext(), o = f && origOf(f);
+  return { b: b ? `「${b.label}」 (${b.author||''} · 고친 시각 ${fmtSec(b.createdAt)})` : '', f: f ? `「${origLab(f)}」 (처음 한 시각 ${o?fmtSec(o.createdAt):'모름'}, 뒤로 되돌린 시각 ${fmtSec(f.createdAt)})` : '' }; }
+function invToast(t){ let el = document.getElementById('invToast'); if(!el){ el = document.createElement('div'); el.id = 'invToast'; el.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:#222;color:#fff;padding:12px 14px;border-radius:10px;max-width:92%;font-size:15px;line-height:1.5;white-space:pre-line;box-shadow:0 4px 16px rgba(0,0,0,.35)'; el.onclick = ()=>el.remove(); document.body.appendChild(el); }
+  el.textContent = t + '\n(누르면 닫힘)'; clearTimeout(invToast.t); invToast.t = setTimeout(()=>{ try{ el.remove(); }catch(e){} }, 12000); }
+function undoPaint(){ const p = undoPeek(), a = document.getElementById('btnUndoLast'), c = document.getElementById('btnRedoLast'), L = document.getElementById('undoPeekLine');
+  if(a){ a.disabled = !p.b; a.style.opacity = p.b ? '' : '.45'; } if(c){ c.disabled = !p.f; c.style.opacity = p.f ? '' : '.45'; }
+  const h = `<div>◀ 뒤로 되돌리기를 누르면: ${p.b ? '<b>'+escapeHtml(p.b)+'</b> → 이것이 되돌아갑니다' : '되돌릴 것 없음'}</div><div>앞으로 되돌리기 ▶를 누르면: ${p.f ? '<b>'+escapeHtml(p.f)+'</b> → 이것이 다시 살아납니다' : '앞으로 돌릴 것 없음'}</div>`;
+  if(L) L.innerHTML = h; document.querySelectorAll('.ih-pk').forEach(x=>x.innerHTML = h); }
 async function undoLastAll(){
-  const u = undoList.find(x=>!x.used && !x.isUndo);
-  if(!u){ alert('취소할 작업이 없어요'); return; }
-  if(!confirm(`직전에 한 작업을 취소할까요\n\n${u.label}\n(${u.author || ''} · ${fmtSec(u.createdAt)})\n\n취소한 것도 기록에 남고 [📜 고친 이력]에서 [↷ 다시 하기]로 되돌릴 수 있어요`)) return;
-  try{ await restoreSnaps([u], [u], '↶ 직전 취소: ' + u.label); addLog(`[직전 취소] ${u.label} → 그 전으로 되돌림`); }
-  catch(err){ console.error(err); alert('취소하는 중 문제가 생겼어요. 잠시 후 다시 해주세요'); }
+  const u = backNext();
+  if(!u){ alert('뒤로 되돌릴 작업이 없어요'); return; }
+  const T = fmtSec(u.createdAt);
+  if(!confirm(`뒤로 되돌릴까요? 아래 작업이 되돌아가요.\n\n「${u.label}」\n${u.author || ''} · 그 작업을 한 시각 ${T}\n\n되돌린 것도 기록에 남고 [앞으로 되돌리기 ▶]로 다시 살릴 수 있어요`)) return;
+  try{ await restoreSnaps([u], [u], `◀ 뒤로 되돌림: ${u.label} (그 기록을 고친 시각 ${T})`); addLog(`[뒤로 되돌리기] ${u.label} → 그 전으로 되돌림 (그 작업을 한 시각 ${T})`);
+    invToast(`◀ 뒤로 되돌렸습니다: ${u.label}\n그 작업을 한 시각 ${T}`); }
+  catch(err){ console.error(err); alert('되돌리는 중 문제가 생겼어요. 잠시 후 다시 해주세요'); }
 }
+async function redoLastAll(){ const f = fwdNext(); if(!f){ alert('앞으로 되돌릴 것이 없어요'); return; } await redoUndo(f.id); }
 /* ↶ 이 고침 전으로: 그 작업과 그 뒤 작업 모두 (분류마다 그 시점 모습으로) */
 async function undoToPoint(id){
   const i = undoList.findIndex(x=>x.id===id); if(i<0) return;
@@ -1475,10 +1494,11 @@ async function undoToPoint(id){
   try{ await restoreSnaps(newer, act, `↶ 되돌림 (${act.length}가지): ${fmtSec(u.createdAt)} 「${u.label}」 전으로`); addLog(`[되돌리기] ${fmtSec(u.createdAt)} 「${u.label}」 전으로 (${act.length}가지)`); }
   catch(err){ console.error(err); alert('되돌리는 중 문제가 생겼어요. 잠시 후 다시 해주세요'); }
 }
-/* ↷ 다시 하기: 되돌림 바로 전 모습으로 */
+/* 앞으로 되돌리기 ▶: 뒤로 되돌리기 바로 전 모습으로 (처음 한 시각·뒤로 되돌린 시각 초까지) */
 async function redoUndo(id){
   const r = undoList.find(x=>x.id===id); if(!r || r.used) return;
-  if(!confirm(`이 되돌림을 취소하고 다시 바뀐 모습으로 돌릴까요\n\n${r.label}`)) return;
+  const o = origOf(r), T0 = o ? fmtSec(o.createdAt) : '모름', T1 = fmtSec(r.createdAt), w = origLab(r);
+  if(!confirm(`앞으로 되돌릴까요? 아래 것이 다시 살아나요.\n\n「${w}」\n처음 한 시각 ${T0}\n뒤로 되돌린 시각 ${T1}`)) return;
   try{
     const ops = [];
     (r.catIds||[]).forEach(c=>{ if(c==='__yard'){ if(r.yard) ops.push({ type:'set', ref: doc(db,'settings','yard'), data: r.yard }); } });
@@ -1488,7 +1508,8 @@ async function redoUndo(id){
     (r.items||[]).forEach(it=>ops.push({ type:'set', ref: doc(db,'items', it.id), data: it.data }));
     ops.push({ type:'update', ref: doc(db,'undo', r.id), data: { used:true, usedBy: userName || '', usedAt: serverTimestamp() } });
     (r.of||[]).forEach(id=>ops.push({ type:'update', ref: doc(db,'undo', id), data: { used:false } }));
-    await commitInChunks(ops); addLog(`[다시 하기] ${r.label.replace(/^↶ /,'')}`);
+    await commitInChunks(ops); addLog(`[앞으로 되돌리기] ${w} (처음 한 시각 ${T0}, 뒤로 되돌린 시각 ${T1})`);
+    invToast(`앞으로 되돌렸습니다 ▶ ${w}\n처음 한 시각 ${T0} · 뒤로 되돌린 시각 ${T1}`);
   }catch(err){ console.error(err); alert('다시 하는 중 문제가 생겼어요. 잠시 후 다시 해주세요'); }
 }
 let invHistLogs = [], invHistDraw = null;
@@ -1496,30 +1517,30 @@ async function openInvHist(){
   try{ const sn = await getDocs(query(logsCol, orderBy('createdAt','desc'), limit(600))); invHistLogs = sn.docs.map(d=>({ id:d.id, ...d.data() })); }catch(e){ invHistLogs = logs.slice(); }
   const ov = document.createElement('div'); ov.className = 'ih-bg';
   ov.innerHTML = `<div class="ih-box"><div class="ih-top"><b style="flex:1;font-size:19px">📜 고친 이력</b><button type="button" class="ih-b x" data-close>닫기 ✕</button></div>
-    <div class="ih-note">누가·언제(초까지)·무엇을 넣고 고치고 옮기고 지웠는지 모두 남습니다. 바뀌기 전 → 바뀐 뒤는 아래 작은 글씨에 나옵니다. [↶ 이 고침 전으로 되돌리기]는 그 작업과 그 뒤 작업을 한꺼번에 되돌립니다. 되돌린 것도 남고 [↷ 다시 하기]로 다시 돌릴 수 있습니다.</div>
-    <div class="ih-top"><button type="button" class="ih-b u" id="ihLast">↶ 직전 취소</button><input class="ih-in" id="ihF" placeholder="찾기: 상품·분류 이름, 고친 사람, 날짜" autocomplete="off"></div>
+    <div class="ih-note">누가·언제(초까지)·무엇을 넣고 고치고 옮기고 지웠는지 모두 남습니다. 바뀌기 전 → 바뀐 뒤는 아래 작은 글씨에 나옵니다. [↶ 이 고침 전으로 되돌리기]는 그 작업과 그 뒤 작업을 한꺼번에 되돌립니다. 되돌린 것도 남고 [앞으로 되돌리기 ▶]로 다시 살립니다.</div>
+    <div class="ih-top"><button type="button" class="ih-b u" id="ihLast">◀ 뒤로 되돌리기</button><button type="button" class="ih-b g" id="ihFwd">앞으로 되돌리기 ▶</button></div><div class="ih-pk ih-note"></div><div class="ih-top"><input class="ih-in" id="ihF" placeholder="찾기: 상품·분류 이름, 고친 사람, 날짜" autocomplete="off"></div>
     <div id="ihList"></div><div class="ih-bot"><button type="button" class="ih-b x" data-close>닫기 ✕</button></div></div>`;
   document.body.appendChild(ov);
   const close = ()=>{ ov.remove(); invHistDraw = null; };
   ov.addEventListener('click', e=>{ if(e.target===ov || e.target.hasAttribute('data-close')) close(); });
   let f = '';
-  const detail = u => { const t = tms(u); const L = invHistLogs.filter(l=>l.author===u.author && tms(l) >= t-2000 && tms(l) <= t+20000 && !/^\[(되돌리기|직전 취소|다시 하기)\]/.test(l.message||'')).sort((a,b)=>tms(a)-tms(b)); return L.length ? L[0].message : ''; };
+  const detail = u => { const t = tms(u); const L = invHistLogs.filter(l=>l.author===u.author && tms(l) >= t-2000 && tms(l) <= t+20000 && !/^\[(되돌리기|직전 취소|다시 하기|뒤로 되돌리기|앞으로 되돌리기)\]/.test(l.message||'')).sort((a,b)=>tms(a)-tms(b)); return L.length ? L[0].message : ''; };
   invHistDraw = ()=>{
     const done = new Set(); undoList.forEach(x=>{ if(x.isUndo && !x.used) (x.of||[]).forEach(id=>done.add(id)); });
     const rows = undoList.filter(u=>!f || (u.label+' '+(u.author||'')+' '+fmtSec(u.createdAt)+' '+detail(u)).includes(f));
     const per = Math.max(6, Math.floor((window.innerHeight||700)/110));
     ov.querySelector('#ihList').innerHTML = rows.length ? rows.map((u,i)=>{ const d = detail(u), off = u.used;
-      const btn = u.isUndo ? (!u.used ? `<button type="button" class="ih-b g" data-re="${u.id}">↷ 다시 하기</button>` : '')
+      const btn = u.isUndo ? (!u.used ? `<button type="button" class="ih-b g" data-re="${u.id}">이것 앞으로 되돌리기 ▶</button>` : '')
                            : (!u.used ? `<button type="button" class="ih-b u" data-tp="${u.id}">↶ 이 고침 전으로 되돌리기</button>` : '');
-      return `<div class="ih-r${off?' off':''}"><span class="ih-tag${u.isUndo?' un':''}">${u.isUndo?'되돌림':'작업'}</span><b>${escapeHtml(u.label||'')}</b>${off?' <span class="ih-t">(되돌려짐'+(u.usedBy?' · '+escapeHtml(u.usedBy):'')+')</span>':''}
+      return `<div class="ih-r${off?' off':''}"><span class="ih-tag${u.isUndo?' un':''}">${u.isUndo?'뒤로':'작업'}</span><b>${escapeHtml(u.label||'')}</b>${off?' <span class="ih-t">(되돌려짐'+(u.usedBy?' · '+escapeHtml(u.usedBy):'')+')</span>':''}
         <div class="ih-t">${fmtSec(u.createdAt)} · ${escapeHtml(u.author||'이름없음')}</div>${d?`<div class="ih-d">${escapeHtml(d)}</div>`:''}<div>${btn}</div></div>` + (i && i%per===0 ? '<div class="ih-bot"><button type="button" class="ih-b x" data-close>닫기 ✕</button></div>' : ''); }).join('')
       : '<div class="ih-t" style="padding:10px">'+(f?'찾는 이력이 없어요':'아직 고친 이력이 없어요')+'</div>';
     ov.querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>undoToPoint(b.dataset.tp));
     ov.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>redoUndo(b.dataset.re));
-    ov.querySelector('#ihLast').disabled = !undoList.some(x=>!x.used && !x.isUndo);
+    ov.querySelector('#ihLast').disabled = !backNext(); ov.querySelector('#ihFwd').disabled = !fwdNext(); undoPaint();
   };
   ov.querySelector('#ihF').oninput = e=>{ f = e.target.value.trim(); invHistDraw(); };
-  ov.querySelector('#ihLast').onclick = ()=>undoLastAll();
+  ov.querySelector('#ihLast').onclick = ()=>undoLastAll(); ov.querySelector('#ihFwd').onclick = ()=>redoLastAll();
   invHistDraw();
 }
 (()=>{ const st = document.createElement('style'); st.textContent = `.ih-bg{position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.5);overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:12px 0}
@@ -1527,7 +1548,7 @@ async function openInvHist(){
 .ih-b{font-size:15px;padding:8px 12px;border:0;border-radius:9px;background:#555;color:#fff;cursor:pointer;margin-top:4px}.ih-b.u{background:#b3541e}.ih-b.g{background:#2e7d32}.ih-b.x{background:#777}.ih-b:disabled{opacity:.45}
 .ih-in{flex:1;min-width:160px;font-size:16px;padding:7px;border:1px solid #bbb;border-radius:8px}.ih-r{border-top:1px solid #e3e3e3;padding:7px 2px}.ih-r.off{opacity:.55}.ih-t{font-size:13px;color:#666}.ih-d{font-size:14px;color:#1b4f72;margin-left:6px}
 .ih-tag{display:inline-block;font-size:12px;color:#fff;border-radius:6px;padding:1px 6px;margin-right:5px;background:#1f5fa0}.ih-tag.un{background:#666}.ih-note{font-size:13px;color:#555;margin-bottom:6px}.ih-bot{display:flex;justify-content:flex-end;margin-top:8px}`; document.head.appendChild(st); })();
-document.getElementById('btnUndoLast').onclick = ()=>undoLastAll();
+document.getElementById('btnUndoLast').onclick = ()=>undoLastAll(); document.getElementById('btnRedoLast').onclick = ()=>redoLastAll(); setTimeout(()=>{ try{ undoPaint(); }catch(e){} }, 1500);
 document.getElementById('btnHistAll').onclick = ()=>openInvHist();
 
 // 0.13 5초 누르기 → 고치기 (모든 대표님 프로그램 공통 규칙)
@@ -3190,7 +3211,7 @@ function applyDeepCat(){
 }
 
 // 0.5 새 버전 알림: 켤 때 version.json을 보고, 더 새 판이 있으면 왼쪽 위에 알림. [업데이트] 한 번이면 새 판으로 다시 열림 (재고 기록은 그대로)
-const APP_VER = '0.32';  // 0.32 (2026-12-10): 고친 이력(초까지·전→후)·[↶ 직전 취소](분류 상관없이)·[↶ 이 고침 전으로 되돌리기]·[↷ 다시 하기] (지침 50)  // 0.31 (2026-12-10): 비밀번호 창·설정 창에 [👆 지문 추가]  // 0.30 (2026-12-10): 비밀번호 칸 저장·자동 채움·복사 붙여넣기 막기, 관리자 기능은 들어갈 때마다 묻기 (지침 49)
+const APP_VER = '0.35';  // 0.33·0.34·0.35 (2026-12-11 지침 51·52·53): [◀ 뒤로 되돌리기]·[앞으로 되돌리기 ▶] 짝, 누르기 전 미리 보기, 알림·기록 연월일 시분초 //  // 0.32 (2026-12-10): 고친 이력(초까지·전→후)·[↶ 직전 취소](분류 상관없이)·[↶ 이 고침 전으로 되돌리기]·[↷ 다시 하기] (지침 50)  // 0.31 (2026-12-10): 비밀번호 창·설정 창에 [👆 지문 추가]  // 0.30 (2026-12-10): 비밀번호 칸 저장·자동 채움·복사 붙여넣기 막기, 관리자 기능은 들어갈 때마다 묻기 (지침 49)
 const VER_URL = 'https://ds4eqm-lgtm.github.io/inventory/version.json';
 function verNum(v){ const p = String(v||'0').split('.'); return [parseInt(p[0])||0, parseInt(p[1])||0]; }
 function verNewer(a, b){ const x = verNum(a), y = verNum(b); return x[0] > y[0] || (x[0] === y[0] && x[1] > y[1]); }
