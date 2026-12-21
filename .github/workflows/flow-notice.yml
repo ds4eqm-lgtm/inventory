@@ -1,0 +1,28 @@
+name: 재고 변동 플로우 알림
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+concurrency: flow-notice
+permissions:
+  contents: write
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 새 변동을 플로우에 올리기
+        env:
+          FLOW_API_KEY: ${{ secrets.FLOW_API_KEY }}
+          FLOW_BOT_ID: ${{ secrets.FLOW_BOT_ID }}
+          FLOW_PROJECT_ID: ${{ secrets.FLOW_PROJECT_ID }}
+          FLOW_ROOM_ID: ${{ secrets.FLOW_ROOM_ID }}
+          FLOW_REGISTER_ID: ${{ secrets.FLOW_REGISTER_ID }}
+        run: python3 flow/notify.py
+      - name: 보낸 자리 남기기
+        run: |
+          if ! git diff --quiet -- flow/state.json 2>/dev/null || [ -n "$(git status --porcelain flow/state.json)" ]; then
+            git config user.name flow-notice-bot
+            git config user.email flow-notice-bot@users.noreply.github.com
+            git add flow/state.json && git commit -m "플로우 알림 보낸 자리" && git push
+          fi
