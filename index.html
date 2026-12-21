@@ -931,6 +931,7 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
     <button type="button" class="log-user-btn" id="btnRedoLast" style="background:#2e7d32;color:#fff" title="[앞으로 되돌리기 ▶] 뒤로 되돌린 것을 다시 살립니다. 누르기 전에 처음 한 시각과 뒤로 되돌린 시각(연월일 시분초)을 보여 줍니다.">앞으로 되돌리기 ▶</button>
     <button type="button" class="log-user-btn" id="btnHistAll" title="누가·언제(초까지)·무엇을 바꿨는지(전→후) 모두 보고, 어느 작업이든 [↶ 이 고침 전으로 되돌리기]로 그때 모습으로 돌립니다.">📜 고친 이력</button>
     <button type="button" class="log-user-btn" id="btnTrash">삭제 복구</button>
+    <button type="button" class="log-user-btn" id="btnFlowKey" style="background:#5b3cc4;color:#fff" title="⚠ 관리자 전용. 재고가 바뀌면 그 순간 플로우 방(대표님 방, 실장님 재고방)에 글이 올라가도록 방마다 만든 웹훅 주소와 토큰을 넣는 창입니다. 넣으면 시험 글을 한 번 올려 확인합니다.">📮 플로우 알림 연결 ⚠</button>
     <button type="button" class="log-user-btn" id="btnAdmPw" title="관리자 비밀번호 정하기·바꾸기 (두 번 넣기, 틀린 횟수 1~10번, 잠금 시간 1~10분, 지문으로 열기)">🔐 관리자 비밀번호</button>
   </div>
   <div id="undoPeekLine" style="font-size:13px;color:#555;line-height:1.5;margin:2px 0 6px"></div>
@@ -979,6 +980,21 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
   </div>
 </div>
 <div id="shToast" class="sh-toast"></div>
+<div class="overlay" id="flowOverlay">
+  <div class="sheet">
+    <h3 style="margin:0 0 6px">📮 플로우 알림 연결 <span style="color:#b3541e">⚠ 관리자</span></h3>
+    <div id="flowStat" style="font-size:14px;line-height:1.5;color:#333;background:#f3f0ff;border-radius:8px;padding:8px 10px;margin-bottom:8px">불러오는 중…</div>
+    <div style="font-size:13px;color:#555;line-height:1.55;margin-bottom:6px">재고가 바뀌면 그 순간 바꾼 사람의 기기에서 바로 아래 방에 글이 올라갑니다.<br>플로우 관리자 화면 → 웹훅 관리에서 방마다 만든 <b>Webhook URL(웹훅 주소)</b>과 <b>Token(토큰 / 출입증)</b>을 붙여 넣으세요. 이 주소는 그 방 하나에 알림봇 이름으로 글을 쓰는 것만 됩니다. 회사 전체 관리자용 API 키는 여기 넣지 마세요.</div>
+    <div style="font-weight:700;margin-top:6px">① 대표님 방</div>
+    <div class="field"><label>웹훅 주소 (https://api.flow.team/webhook/…)</label><input type="text" id="flowU1" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="field"><label>토큰</label><input type="password" id="flowT1" autocomplete="new-password" autocapitalize="off" spellcheck="false" data-lpignore="true"></div>
+    <div style="font-weight:700;margin-top:6px">② 실장님 재고방 (나중에 넣어도 됩니다)</div>
+    <div class="field"><label>웹훅 주소</label><input type="text" id="flowU2" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="field"><label>토큰</label><input type="password" id="flowT2" autocomplete="new-password" autocapitalize="off" spellcheck="false" data-lpignore="true"></div>
+    <div class="sheet-btns"><button class="btn-cancel" id="flowClose">닫기</button><button class="btn-save" id="flowSave">넣고 시험 글 올리기</button></div>
+  </div>
+</div>
+
 <div class="overlay" id="renOverlay">
   <div class="sheet">
     <h2 id="renTitle">이름 고치기</h2>
@@ -1405,7 +1421,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/fireba
 import {
   getFirestore, collection, doc, addDoc, updateDoc, deleteDoc,
   onSnapshot, query, orderBy, limit, limitToLast, writeBatch, deleteField,
-  serverTimestamp, getDocs
+  serverTimestamp, getDocs, getDoc, setDoc
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
 /* ====================================================================
@@ -1502,6 +1518,53 @@ onSnapshot(collection(db, 'settings'), (snap)=>{ const d = snap.docs.find(x=>x.i
 ADMLOCK.init({ name:'새로고침 재고관리', ns:'inv', shared:true, toast:(t,ms)=>shToast(t,ms), get:()=>admCfg,
   put: async (v)=>{ const data = v || { off:true, at:new Date().toISOString() }; await commitInChunks([{ type:'set', ref: doc(db,'settings','admin'), data }]); admCfg = v; addLog(v ? `[관리자 비밀번호] 정함/바꿈 (${v.n}번 틀리면 ${v.m}분 막힘)` : '[관리자 비밀번호] 끔'); } });
 document.getElementById('btnAdmPw').addEventListener('click', ()=> ADMLOCK.open());
+/* 0.45 플로우 실시간 알림: 재고를 바꾼 기기가 그 자리에서 바로 플로우 웹훅(방마다, 그 방 글쓰기만 되는 주소)으로 글을 올림. 설정은 settings/flowLive */
+let flowLiveCfg = null, flowLiveAt = 0;
+const FLOW_SKIP = ['[야적장] 야적장 위로 올림', '[야적장] 야적장 아래로 내림', '[이름 변경]', '[이름 고침]', '[관리자', '[플로우 알림]'];
+function flowWhen(x){ try{ const d = x && x.toDate ? x.toDate() : new Date(x); if(isNaN(d)) return ''; const h = d.getHours(); return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${h<12?'오전':'오후'} ${String(h%12||12).padStart(2,'0')}시 ${String(d.getMinutes()).padStart(2,'0')}분 ${String(d.getSeconds()).padStart(2,'0')}초`; }catch(e){ return ''; } }
+async function flowCfgGet(){ if(Date.now() - flowLiveAt < 60000) return flowLiveCfg; flowLiveAt = Date.now();
+  try{ const c = await getDoc(doc(db,'settings','flowLive')); flowLiveCfg = c.exists() && !c.data().off ? c.data() : null; }catch(e){} return flowLiveCfg; }
+async function flowHook(h, title, text){
+  const r = await fetch(h.u, { method:'POST', headers:{ 'Content-Type':'application/json', 'x-flow-webhook-token': h.t }, body: JSON.stringify({ title, text }) });
+  if(!r.ok){ let m = 'HTTP ' + r.status; try{ const j = await r.json(); m = ((j.response||j).error||{}).message || m; }catch(e){} throw new Error(m); } return true; }
+window.flowLiveSend = async function(msg, by){
+  try{ msg = String(msg||''); if(!msg || FLOW_SKIP.some(x=> msg.startsWith(x))) return;
+    const c = await flowCfgGet(); if(!c || !(c.h||[]).length) return;
+    const who = by || userName || '이름없음', now = new Date();
+    const title = '재고 변동 · ' + who + ' · ' + flowWhen(now);
+    const text = msg + '\n\n' + flowWhen(now) + ' · ' + who + '\n새로고침 재고관리: https://ds4eqm-lgtm.github.io/inventory/';
+    const bad = [];
+    for(const h of c.h){ try{ await flowHook(h, title.slice(0,200), text.slice(0,9900)); }catch(e){ bad.push(h.n + ': ' + e.message); } }
+    setDoc(doc(db,'settings','flowStatus'), { msg: bad.length ? '⚠ 보내기 실패 ' + bad.join(' / ') : '✔ 보냄: ' + msg.slice(0,60), at: serverTimestamp() }).catch(()=>{});
+  }catch(e){ console.error(e); } };
+async function flowStatDraw(){ const el = document.getElementById('flowStat'); try{
+  const [c, st] = await Promise.all([getDoc(doc(db,'settings','flowLive')), getDoc(doc(db,'settings','flowStatus'))]);
+  let h = c.exists() && !c.data().off ? `✔ 알림 켜짐 · ${(c.data().h||[]).map(x=> escapeHtml(x.n)).join(', ')}<br>넣은 사람 ${escapeHtml(c.data().by||'')} · ${flowWhen(c.data().at)}` : '아직 연결하지 않았습니다. 넣으면 그때부터 재고 변동이 바로 올라갑니다.';
+  if(st.exists()){ const s = st.data(); h += `<br>마지막 알림: ${flowWhen(s.at)} · ${escapeHtml(s.msg||'')}`; }
+  el.innerHTML = h; }catch(e){ el.textContent = '상태를 불러오지 못했습니다: ' + e.message; } }
+document.getElementById('btnFlowKey').addEventListener('click', async ()=>{
+  if(!(await ADMLOCK.need('플로우 알림 연결'))) return;
+  ['flowU1','flowT1','flowU2','flowT2'].forEach(i=> document.getElementById(i).value = '');
+  document.getElementById('flowOverlay').classList.add('open'); flowStatDraw(); });
+document.getElementById('flowClose').addEventListener('click', ()=> document.getElementById('flowOverlay').classList.remove('open'));
+document.getElementById('flowSave').addEventListener('click', async ()=>{
+  const v = id=> document.getElementById(id).value.trim();
+  const rows = [['대표님 방', v('flowU1'), v('flowT1')], ['실장님 재고방', v('flowU2'), v('flowT2')]].filter(r=> r[1] || r[2]);
+  if(!rows.length){ alert('① 대표님 방의 웹훅 주소와 토큰을 붙여 넣어 주세요'); return; }
+  for(const r of rows){ if(!/^https:\/\/api\.flow\.team\/webhook\/[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)?\/?$/.test(r[1])){ alert(r[0] + ' 웹훅 주소가 https://api.flow.team/webhook/… 모양이 아닙니다'); return; } if(!r[2]){ alert(r[0] + ' 토큰을 넣어 주세요'); return; } }
+  const btn = document.getElementById('flowSave'); btn.disabled = true; btn.textContent = '시험 글 올리는 중…';
+  try{
+    const old = (await flowCfgGet() || {}).h || [], hs = [], bad = [];
+    for(const r of rows){ const h = { n: r[0], u: r[1].replace(/\/service\/?$|\/$/,'') + '/service', t: r[2] };
+      try{ await flowHook(h, '재고 알림 연결 시험', '새로고침 재고관리와 이 방이 연결되었습니다. 앞으로 재고가 바뀌면 바로 여기에 올라갑니다.\n' + flowWhen(new Date())); hs.push(h); }catch(e){ bad.push(r[0] + ' → ' + e.message); } }
+    if(!hs.length){ alert('시험 글을 올리지 못했습니다.\n' + bad.join('\n') + '\n\n웹훅 주소와 토큰이 맞는지 확인해 주세요.'); return; }
+    old.forEach(o=> { if(!hs.some(h=> h.n === o.n)) hs.push(o); });
+    await setDoc(doc(db,'settings','flowLive'), { h: hs, by: userName || '이름없음', at: serverTimestamp() });
+    flowLiveAt = 0; addLog('[플로우 알림] ' + hs.map(h=> h.n).join(', ') + ' 연결');
+    ['flowU1','flowT1','flowU2','flowT2'].forEach(i=> document.getElementById(i).value = '');
+    alert('✔ 시험 글을 올렸습니다' + (bad.length ? '\n(못 올린 곳: ' + bad.join(', ') + ')' : '') + '\n이제부터 재고가 바뀌면 그 순간 플로우에 올라갑니다.'); flowStatDraw();
+  }catch(e){ alert('저장하지 못했습니다: ' + e.message); }
+  finally{ btn.disabled = false; btn.textContent = '넣고 시험 글 올리기'; } });
 const undoCol = collection(db, 'undo');
 let undoList = [];
 onSnapshot(query(undoCol, orderBy('createdAt','desc'), limit(300)), (snap)=>{ undoList = snap.docs.map(d=>({ id:d.id, ...d.data() })); try{ invHistDraw && invHistDraw(); }catch(e){} try{ undoPaint(); }catch(e){} });
@@ -1762,6 +1825,7 @@ async function addLog(message){
   if(!ADMLOCK.hit()) return;
   try{
     await addDoc(logsCol, { message, author: userName || '이름없음', createdAt: serverTimestamp() });
+    window.flowLiveSend && window.flowLiveSend(message, userName);
   }catch(e){ console.error(e); }
 }
 
@@ -3302,7 +3366,7 @@ function applyDeepCat(){
 }
 
 // 0.5 새 버전 알림: 켤 때 version.json을 보고, 더 새 판이 있으면 왼쪽 위에 알림. [업데이트] 한 번이면 새 판으로 다시 열림 (재고 기록은 그대로)
-const APP_VER = '0.44';  // 0.44 (2026-12-21) 재고 변동 플로우 알림을 대표님께도 (알림봇 메시지·다른 프로젝트 여러 곳) · 0.43 (2026-12-21) 재고 변동(상품 추가·고침·삭제·이동, 야적장 넣음·비움)을 몇 분마다 플로우 실장님 재고방에 글로 올림 (깃허브 Actions, 오늘 변동분부터) · 0.42 (2026-12-21) 안에 들어 있는 야적장 팔레트 배치도를 재고관리 저장소에서 함께 올림 (Ver 0.79, 모든 칸 괄호·기호), 앞으로 둘 중 하나가 바뀌면 둘 다 함께 · 0.41 (2026-12-21) 수량·가격 칸에도 숫자·글자·괄호·특수기호를 넣을 수 있음 (예: 80 (69박스)), 글자 자판으로 열림, 숫자만 넣으면 예전처럼 합계 계산 · 야적장으로 보낼 때 제품명에 괄호가 있어도 번호·생산일자를 바르게 나눔 · 0.40 (2026-12-16) 버전 표기를 'Ver 0.40'처럼 (V 대문자·er 소문자·한 칸 띄움) · 0.39 (2026-12-14) 새 판이 있으면 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡임 (받기·설치를 기다리는 동안, 저절로 바꾸기가 막혔을 때) · 0.38 (2026-12-11) 모든 칸(찾기·품번·수량·날짜·메모) 넓은 글자(전각)를 보통 글자로, 한글 입력기 조합 중에는 칸을 고쳐 쓰지 않음 · 0.36 (2026-12-11) 비밀번호 칸 넓은 글자(전각)·한글 자판 글자를 보통 글자로, 예전 비밀번호도 열림 · 0.37 잠금(관리자 확인) 창이 떠 있어도 저절로 업데이트, % 띠가 잠금 창 위에 보임
+const APP_VER = '0.45';  // 0.45 (2026-12-21) ⚠ 관리자 [📮 플로우 알림 연결] 창: 플로우 웹훅 주소(방마다 하나, 그 방에 글쓰기만 되는 주소)를 넣으면 재고가 바뀌는 그 순간 바꾼 기기에서 바로 그 방(대표님 방 먼저, 실장님 재고방)에 글이 올라감 (실시간) · 0.44 (2026-12-21) 재고 변동 플로우 알림을 대표님께도 (알림봇 메시지·다른 프로젝트 여러 곳) · 0.43 (2026-12-21) 재고 변동(상품 추가·고침·삭제·이동, 야적장 넣음·비움)을 몇 분마다 플로우 실장님 재고방에 글로 올림 (깃허브 Actions, 오늘 변동분부터) · 0.42 (2026-12-21) 안에 들어 있는 야적장 팔레트 배치도를 재고관리 저장소에서 함께 올림 (Ver 0.79, 모든 칸 괄호·기호), 앞으로 둘 중 하나가 바뀌면 둘 다 함께 · 0.41 (2026-12-21) 수량·가격 칸에도 숫자·글자·괄호·특수기호를 넣을 수 있음 (예: 80 (69박스)), 글자 자판으로 열림, 숫자만 넣으면 예전처럼 합계 계산 · 야적장으로 보낼 때 제품명에 괄호가 있어도 번호·생산일자를 바르게 나눔 · 0.40 (2026-12-16) 버전 표기를 'Ver 0.40'처럼 (V 대문자·er 소문자·한 칸 띄움) · 0.39 (2026-12-14) 새 판이 있으면 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡임 (받기·설치를 기다리는 동안, 저절로 바꾸기가 막혔을 때) · 0.38 (2026-12-11) 모든 칸(찾기·품번·수량·날짜·메모) 넓은 글자(전각)를 보통 글자로, 한글 입력기 조합 중에는 칸을 고쳐 쓰지 않음 · 0.36 (2026-12-11) 비밀번호 칸 넓은 글자(전각)·한글 자판 글자를 보통 글자로, 예전 비밀번호도 열림 · 0.37 잠금(관리자 확인) 창이 떠 있어도 저절로 업데이트, % 띠가 잠금 창 위에 보임
 //  // 0.33·0.34·0.35 (2026-12-11 지침 51·52·53): [◀ 뒤로 되돌리기]·[앞으로 되돌리기 ▶] 짝, 누르기 전 미리 보기, 알림·기록 연월일 시분초 //  // 0.32 (2026-12-10): 고친 이력(초까지·전→후)·[↶ 직전 취소](분류 상관없이)·[↶ 이 고침 전으로 되돌리기]·[↷ 다시 하기] (지침 50)  // 0.31 (2026-12-10): 비밀번호 창·설정 창에 [👆 지문 추가]  // 0.30 (2026-12-10): 비밀번호 칸 저장·자동 채움·복사 붙여넣기 막기, 관리자 기능은 들어갈 때마다 묻기 (지침 49)
 const VER_URL = 'https://ds4eqm-lgtm.github.io/inventory/version.json';
 function verNum(v){ const p = String(v||'0').split('.'); return [parseInt(p[0])||0, parseInt(p[1])||0]; }
