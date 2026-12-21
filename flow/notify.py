@@ -3,7 +3,9 @@
 # 지난번에 보낸 뒤 새로 생긴 변동만 모아 플로우에 글 하나로 올립니다. 보낸 자리는 flow/state.json 에 남깁니다.
 # 필요한 비밀값(깃허브 Settings > Secrets and variables > Actions):
 #   FLOW_API_KEY (플로우 OPEN API 키), FLOW_BOT_ID (알림봇 ID, 이메일 모양),
-#   FLOW_PROJECT_ID (실장님 재고방 프로젝트 번호)  또는  FLOW_ROOM_ID + FLOW_REGISTER_ID (채팅방에 올릴 때)
+#   FLOW_PROJECT_ID (실장님 재고방 프로젝트 번호, 여러 곳이면 쉼표로: 123,456)
+#   FLOW_NOTIFY_IDS (Ver 0.44, 대표님 등 사람에게 알림봇 메시지로 보낼 때 구성원 아이디, 쉼표로 여러 명)
+#   FLOW_ROOM_ID + FLOW_REGISTER_ID (채팅방에 올릴 때, 쉼표로 여러 방)
 import json, os, sys, urllib.request, datetime
 
 FS = 'https://firestore.googleapis.com/v1/projects/serogochim-inventory/databases/(default)/documents'
@@ -81,7 +83,7 @@ def main():
     items = sorted(logs_since(since) + yard_since(since), key=lambda x: x['t'])
     if not items:
         print('새 변동 없음'); return
-    if not env.get('FLOW_API_KEY') or not env.get('FLOW_BOT_ID') and not env.get('FLOW_ROOM_ID'):
+    if not env.get('FLOW_API_KEY') or not (env.get('FLOW_PROJECT_ID') or env.get('FLOW_NOTIFY_IDS') or env.get('FLOW_ROOM_ID')):
         print('플로우 비밀값이 아직 없어 보내지 않음 (%d건 대기)' % len(items)); return
     last = items[-1]['t']
     lines = ['%s · %s · %s' % (hm(x['t']), x['by'] or '이름없음', x['msg']) for x in items]
@@ -93,17 +95,22 @@ def main():
         cur += ln + '\n'
     chunks.append(cur)
     h = {'Content-Type': 'application/json', 'x-flow-api-key': env['FLOW_API_KEY']}
+    ids = lambda k: [x.strip() for x in (env.get(k) or '').split(',') if x.strip()]
+    bot = env.get('FLOW_BOT_ID', '')
+    fails = 0
     for i, ch in enumerate(chunks):
         t = title + (' (%d/%d)' % (i + 1, len(chunks)) if len(chunks) > 1 else '')
-        if env.get('FLOW_PROJECT_ID'):
-            r = http('https://api.flow.team/v1/bots/%s/posts' % env['FLOW_BOT_ID'],
-                     {'projectId': env['FLOW_PROJECT_ID'], 'title': t, 'contents': ch.strip()}, h)
-        else:
-            r = http('https://api.flow.team/v1/chats/%s/messages' % env['FLOW_ROOM_ID'],
-                     {'registerId': env.get('FLOW_REGISTER_ID') or env['FLOW_BOT_ID'], 'contents': t + '\n' + ch.strip()}, h)
-        ok = (r.get('response') or r).get('success')
-        print('보냄' if ok else '실패', json.dumps(r, ensure_ascii=False)[:300])
-        if not ok: sys.exit(1)
+        sends = [('프로젝트 ' + p, 'https://api.flow.team/v1/bots/%s/posts' % bot, {'projectId': p, 'title': t, 'contents': ch.strip()}) for p in ids('FLOW_PROJECT_ID')]
+        sends += [('사람 ' + u, 'https://api.flow.team/v1/bots/%s/notifications' % bot, {'receiverId': u, 'title': t, 'contents': ch.strip(), 'url': 'https://ds4eqm-lgtm.github.io/inventory/'}) for u in ids('FLOW_NOTIFY_IDS')]
+        sends += [('채팅방 ' + rm, 'https://api.flow.team/v1/chats/%s/messages' % rm, {'registerId': env.get('FLOW_REGISTER_ID') or bot, 'contents': t + '\n' + ch.strip()}) for rm in ids('FLOW_ROOM_ID')]
+        for name, url, body in sends:
+            try:
+                r = http(url, body, h); ok = (r.get('response') or r).get('success')
+            except Exception as e:
+                r = {'error': str(e)}; ok = False
+            print(name, '보냄' if ok else '실패', json.dumps(r, ensure_ascii=False)[:300])
+            if not ok: fails += 1
+    if fails and fails == len(chunks) * len(sends): sys.exit(1)  # 모두 실패하면 다음에 다시 보냄
     st['since'] = last; st['sent'] = st.get('sent', 0) + len(items)
     json.dump(st, open(STATE, 'w'), ensure_ascii=False)
 
