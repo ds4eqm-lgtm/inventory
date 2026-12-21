@@ -1064,11 +1064,11 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
     </div>
     <div class="field">
       <label>수량</label>
-      <input type="number" id="itemQtyInput" placeholder="예) 4.6" inputmode="decimal" step="any">
+      <input type="text" id="itemQtyInput" placeholder="예) 4.6 또는 80 (69박스)" inputmode="text" autocomplete="off">
     </div>
     <div class="field">
       <label>가격 (원)</label>
-      <input type="number" id="itemPriceInput" placeholder="예) 30000" inputmode="numeric">
+      <input type="text" id="itemPriceInput" placeholder="예) 30000" inputmode="text" autocomplete="off">
     </div>
     <div class="sheet-btns">
       <button class="btn-cancel" id="itemCancelBtn">취소</button>
@@ -1114,11 +1114,11 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
       </div>
       <div class="field">
         <label>공통 수량</label>
-        <input type="number" id="bulkQtyInput" placeholder="예) 4.6" inputmode="decimal" step="any">
+        <input type="text" id="bulkQtyInput" placeholder="예) 4.6 또는 80 (69박스)" inputmode="text" autocomplete="off">
       </div>
       <div class="field">
         <label>공통 가격</label>
-        <input type="number" id="bulkPriceInput" placeholder="예) 30000" inputmode="numeric">
+        <input type="text" id="bulkPriceInput" placeholder="예) 30000" inputmode="text" autocomplete="off">
       </div>
       <div class="field">
         <label>공통 위치 (선택)</label>
@@ -1827,16 +1827,24 @@ function renderLogs(){
 }
 document.getElementById('lastLog').addEventListener('click', ()=>{ const sec = document.querySelector('.log-section'); if(sec) sec.scrollIntoView({ block:'end', behavior:'smooth' }); const l = document.getElementById('logList'); setTimeout(()=>{ l.scrollTop = l.scrollHeight; }, 400); });
 
+/* 0.41 수량·가격 칸에 글자·괄호·기호도 넣음. 숫자만(쉼표 허용) 쓰면 예전처럼 숫자로 저장·계산, 아니면 쓴 그대로 글자로 저장 */
+function isNumTxt(v){ if(typeof v === 'number') return isFinite(v); const t = String(v==null?'':v).replace(/,/g,'').trim(); return t !== '' && /^[-+]?(\d+\.?\d*|\.\d+)$/.test(t); }
+function numOf(v){ return Number(String(v).replace(/,/g,'').trim()); }
+function priceOf(v){ const t = String(v==null?'':v).trim(); if(t === '') return 0; return isNumTxt(t) ? numOf(t) : t; }
+function sameVal(a, b){ return isNumTxt(a) && isNumTxt(b) ? numOf(a) === numOf(b) : String(a==null?'':a) === String(b==null?'':b); }
 function formatWon(n){
-  return Math.round(Number(n||0)).toLocaleString('ko-KR') + '원';
+  if(n != null && n !== '' && !isNumTxt(n)) return String(n);
+  return Math.round(Number(String(n||0).replace(/,/g,''))||0).toLocaleString('ko-KR') + '원';
 }
 
 // 수량은 소수점 둘째 자리까지 표시 (예: 4.6박스, 2.25롤)
 function roundQty(n){
-  return Math.round(Number(n||0) * 100) / 100;
+  if(n != null && n !== '' && !isNumTxt(n)) return String(n).trim();
+  return Math.round(Number(String(n||0).replace(/,/g,'')) * 100) / 100;
 }
 function formatQty(n){
-  return roundQty(n).toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+  const r = roundQty(n); if(typeof r === 'string') return r;
+  return r.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
 }
 
 function escapeHtml(str){
@@ -2241,11 +2249,11 @@ document.getElementById('itemSaveBtn').addEventListener('click', async ()=>{
   const location = document.getElementById('itemLocationInput').value.trim();
   const name = document.getElementById('itemNameInput').value.trim();
   const qty = roundQty(document.getElementById('itemQtyInput').value);
-  const price = Number(document.getElementById('itemPriceInput').value);
+  const price = priceOf(document.getElementById('itemPriceInput').value);
   const catId = document.getElementById('itemCatSelect').value;
 
   if(!name){ alert('제품명을 입력해라'); return; }
-  if(document.getElementById('itemQtyInput').value.trim() === '' || isNaN(qty)){ alert('수량을 입력해주세요'); return; }
+  if(document.getElementById('itemQtyInput').value.trim() === ''){ alert('수량을 입력해주세요'); return; }
   if(!price && price !== 0){ alert('가격을 입력해라'); return; }
 
   const saveBtn = document.getElementById('itemSaveBtn');
@@ -2277,10 +2285,10 @@ document.getElementById('itemSaveBtn').addEventListener('click', async ()=>{
       if(oldItem.name !== name){
         diffParts.push(`제품명 "${oldItem.name}" → "${name}"`);
       }
-      if(Number(oldItem.qty) !== qty || oldItem.unit !== selectedUnit){
+      if(!sameVal(oldItem.qty, qty) || oldItem.unit !== selectedUnit){
         diffParts.push(`수량 ${formatQty(oldItem.qty)}${oldItem.unit||''} → ${formatQty(qty)}${selectedUnit}`);
       }
-      if(Number(oldItem.price) !== price){
+      if(!sameVal(oldItem.price, price)){
         diffParts.push(`가격 ${formatWon(oldItem.price)} → ${formatWon(price)}`);
       }
       if((oldItem.location||'') !== location){
@@ -2356,7 +2364,7 @@ async function ensureCat(name){
   return ref.id;
 }
 function yardWin(){ const f = (typeof yardFr !== 'undefined' && yardFr) || document.querySelector('.yard-frame'); try{ return f && f.contentWindow; }catch(e){ return null; } }
-function palletOf(name){ const m = String(name||'').trim().match(/^(\S+)\s+(\d{8}|\d{6})(?!\d)/); if(!m) return { no: String(name||'').trim(), d: '' }; return { no: m[1], d: m[2].length === 6 ? '20' + m[2] : m[2] }; }
+function palletOf(name){ const m = String(name||'').trim().match(/^(.+?)\s+(\d{8}|\d{6})(?!\d)(.*)$/); if(!m) return { no: String(name||'').trim(), d: '' }; return { no: m[1], d: (m[2].length === 6 ? '20' + m[2] : m[2]) + m[3] }; }
 let yardQueue = [];
 function placeNext(){
   if(!yardQueue.length) return;
@@ -2543,8 +2551,8 @@ function bulkAddRow(data){
       <option value="박스">박스</option>
       <option value="묶음">묶음</option>
     </select>
-    <input type="number" class="b-qty" inputmode="decimal" step="any" value="${data.qty!==undefined && data.qty!=='' ? data.qty : ''}">
-    <input type="number" class="b-price" inputmode="numeric" value="${data.price!==undefined && data.price!=='' ? data.price : ''}">
+    <input type="text" class="b-qty" inputmode="text" autocomplete="off" value="${data.qty!==undefined && data.qty!=='' ? escapeHtml(String(data.qty)) : ''}">
+    <input type="text" class="b-price" inputmode="text" autocomplete="off" value="${data.price!==undefined && data.price!=='' ? escapeHtml(String(data.price)) : ''}">
     <button type="button" class="row-del">×</button>
   `;
   row.querySelector('.b-unit').value = data.unit || '개';
@@ -2625,7 +2633,7 @@ document.getElementById('bulkSaveBtn').addEventListener('click', async ()=>{
     const location = row.querySelector('.b-loc').value.trim();
     const unit = row.querySelector('.b-unit').value;
     const qty = roundQty(row.querySelector('.b-qty').value);
-    const price = Number(row.querySelector('.b-price').value);
+    const price = priceOf(row.querySelector('.b-price').value);
 
     if(!name && !row.querySelector('.b-qty').value && !row.querySelector('.b-price').value) return;
 
@@ -2818,7 +2826,7 @@ document.getElementById('excelUploadInput').addEventListener('change', async (e)
       const unitRaw = String(r['수량단위']||'개').trim();
       const unit = validUnits.includes(unitRaw) ? unitRaw : '개';
       const qty = roundQty(r['수량']) || 0;
-      const price = Number(r['가격']) || 0;
+      const price = priceOf(r['가격']);
       const idKey = Object.keys(r).find(k=>k.startsWith('ID'));
       const id = idKey ? String(r[idKey]||'').trim() : '';
 
@@ -2829,8 +2837,8 @@ document.getElementById('excelUploadInput').addEventListener('change', async (e)
           (existing.location||'') !== location ||
           existing.name !== name ||
           existing.unit !== unit ||
-          Number(existing.qty) !== qty ||
-          Number(existing.price) !== price ||
+          !sameVal(existing.qty, qty) ||
+          !sameVal(existing.price, price) ||
           existing.categoryId !== catId
         );
         if(changed){
@@ -3294,7 +3302,7 @@ function applyDeepCat(){
 }
 
 // 0.5 새 버전 알림: 켤 때 version.json을 보고, 더 새 판이 있으면 왼쪽 위에 알림. [업데이트] 한 번이면 새 판으로 다시 열림 (재고 기록은 그대로)
-const APP_VER = '0.40';  // 0.40 (2026-12-16) 버전 표기를 'Ver 0.40'처럼 (V 대문자·er 소문자·한 칸 띄움) · 0.39 (2026-12-14) 새 판이 있으면 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡임 (받기·설치를 기다리는 동안, 저절로 바꾸기가 막혔을 때) · 0.38 (2026-12-11) 모든 칸(찾기·품번·수량·날짜·메모) 넓은 글자(전각)를 보통 글자로, 한글 입력기 조합 중에는 칸을 고쳐 쓰지 않음 · 0.36 (2026-12-11) 비밀번호 칸 넓은 글자(전각)·한글 자판 글자를 보통 글자로, 예전 비밀번호도 열림 · 0.37 잠금(관리자 확인) 창이 떠 있어도 저절로 업데이트, % 띠가 잠금 창 위에 보임
+const APP_VER = '0.41';  // 0.41 (2026-12-21) 수량·가격 칸에도 숫자·글자·괄호·특수기호를 넣을 수 있음 (예: 80 (69박스)), 글자 자판으로 열림, 숫자만 넣으면 예전처럼 합계 계산 · 야적장으로 보낼 때 제품명에 괄호가 있어도 번호·생산일자를 바르게 나눔 · 0.40 (2026-12-16) 버전 표기를 'Ver 0.40'처럼 (V 대문자·er 소문자·한 칸 띄움) · 0.39 (2026-12-14) 새 판이 있으면 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡임 (받기·설치를 기다리는 동안, 저절로 바꾸기가 막혔을 때) · 0.38 (2026-12-11) 모든 칸(찾기·품번·수량·날짜·메모) 넓은 글자(전각)를 보통 글자로, 한글 입력기 조합 중에는 칸을 고쳐 쓰지 않음 · 0.36 (2026-12-11) 비밀번호 칸 넓은 글자(전각)·한글 자판 글자를 보통 글자로, 예전 비밀번호도 열림 · 0.37 잠금(관리자 확인) 창이 떠 있어도 저절로 업데이트, % 띠가 잠금 창 위에 보임
 //  // 0.33·0.34·0.35 (2026-12-11 지침 51·52·53): [◀ 뒤로 되돌리기]·[앞으로 되돌리기 ▶] 짝, 누르기 전 미리 보기, 알림·기록 연월일 시분초 //  // 0.32 (2026-12-10): 고친 이력(초까지·전→후)·[↶ 직전 취소](분류 상관없이)·[↶ 이 고침 전으로 되돌리기]·[↷ 다시 하기] (지침 50)  // 0.31 (2026-12-10): 비밀번호 창·설정 창에 [👆 지문 추가]  // 0.30 (2026-12-10): 비밀번호 칸 저장·자동 채움·복사 붙여넣기 막기, 관리자 기능은 들어갈 때마다 묻기 (지침 49)
 const VER_URL = 'https://ds4eqm-lgtm.github.io/inventory/version.json';
 function verNum(v){ const p = String(v||'0').split('.'); return [parseInt(p[0])||0, parseInt(p[1])||0]; }
