@@ -1,0 +1,1290 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><script>/*WIDEALL*//* 공통: 모든 칸 넓은 글자 → 보통 글자, 글자 두 번 들어감 막기 (대표님 프로젝트, 2026-12-11)
+   ① 한글 입력기의 넓은 글자(전각, Shift+Space) 상태로 치면 날짜·숫자·이름·메모 칸에 ２０２６．１２처럼 띄엄띄엄 들어감 → 보통 글자 2026.12 로 바꿈.
+   ② 한글 입력기·모바일 폰 자판이 글자를 만드는 중(조합 중)에 프로그램이 칸 값을 고쳐 쓰면(금액 쉼표, 전화번호 줄표 등) 같은 글자가 두 번 들어감
+      → 조합 중에는 프로그램에 input 을 넘기지 않고, 조합이 끝나면 넓은 글자를 바꾼 뒤 input 을 한 번 알림.
+   ③ 조합이 아닌 입력은 프로그램보다 먼저(캡처 단계) 바꿈. 칸을 떠날 때(change·blur)도 한 번 더 바꿈.
+   쓰는 법: <head> 맨 앞 <script> 에 넣음 (다른 스크립트보다 먼저). 바꾸지 않을 칸에는 data-keepwide 를 붙임 */
+(function(){if(window.__wideAll)return;window.__wideAll=1;
+var RX=/[！-～　]/,RXG=/[！-～　]/g;
+function half(v){return String(v).replace(RXG,function(c){return c==='　'?' ':String.fromCharCode(c.charCodeAt(0)-0xFEE0)})}
+window.WIDE_HALF=half;
+function ok(e){if(!e||!(e.tagName==='INPUT'||e.tagName==='TEXTAREA'))return false;if(e._m||(e.dataset&&e.dataset.keepwide!=null))return false;var t=(e.type||'').toLowerCase();return e.tagName==='TEXTAREA'||/^(text|search|tel|number|email|url|password|)$/.test(t)}
+function fix(e){var o=e.value;if(!RX.test(o))return false;var p=null;try{p=e.selectionStart}catch(x){}var n=half(o);e.value=n;try{if(p!=null){var q=Math.max(0,p+n.length-o.length);e.setSelectionRange(q,q)}}catch(x){}return true}
+function tell(e){try{e.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText'}))}catch(x){try{e.dispatchEvent(new Event('input',{bubbles:true}))}catch(y){}}}
+window.addEventListener('compositionstart',function(ev){var e=ev.target;if(ok(e))e._waC=1},true);
+window.addEventListener('compositionend',function(ev){var e=ev.target;if(!ok(e))return;e._waC=0;
+  setTimeout(function(){if(e._waC)return;fix(e);tell(e)},0)},true);
+window.addEventListener('input',function(ev){var e=ev.target;if(!ok(e)||!ev.isTrusted)return;
+  if(ev.isComposing||e._waC||ev.inputType==='insertCompositionText'){ev.stopImmediatePropagation();return}
+  fix(e)},true);
+window.addEventListener('change',function(ev){var e=ev.target;if(ok(e)&&fix(e))tell(e)},true);
+window.addEventListener('blur',function(ev){var e=ev.target;if(ok(e)&&fix(e))tell(e)},true);
+})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f3b57">
+<script>/* ver 0.36: 아이폰·아이패드에는 manifest 를 주지 않는다. manifest 가 있으면 [홈 화면에 추가]가 시작 주소("./")로 열어 출입증이 빠진다 */
+var PL_IOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+if(!PL_IOS)document.write('<link rel="manifest" href="manifest.json">')</script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="icon-192.png?v=045">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=045">
+<meta name="apple-mobile-web-app-title" content="팔레트">
+<meta name="robots" content="noindex">
+<title>야적장 팔레트 배치도</title>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#16202a;--sub:#5d6b78;--line:#c9d1d9;--blue:#1f3b57;--up:#cde9fb;--dn:#fff1a8;--ok:#1b6e3c;--warn:#a0521b;--red:#b3261e;--hl:#ffd54a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:16px}
+header{position:sticky;top:0;z-index:5;background:var(--blue);color:#fff;padding:8px 12px 8px}
+header h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;row-gap:6px}
+.h1t{white-space:nowrap}
+#updUb{display:none;height:8px;background:rgba(0,0,0,.15);border-radius:4px;margin-top:6px;overflow:hidden}#updUb i{display:block;height:100%;width:0;background:#1e7d3a;transition:width .15s}
+header h1 small{font-weight:400;font-size:12px;opacity:.75;margin-left:auto}
+#bar{font-size:12px;margin-top:4px;padding:3px 8px;border-radius:6px;background:#555;display:inline-block}
+#bar.ok{background:#1b6e3c}#bar.err{background:#a0521b}
+#upd,#rep{display:none;background:#ffd54a;color:#16202a;border-radius:10px;padding:10px 12px;margin:0 0 8px;font-size:16px;font-weight:700;line-height:1.5}
+#upd .btn{padding:9px 14px;font-size:16px;margin:6px 6px 0 0}
+#bInst{background:#ffd54a;color:#16202a;padding:6px 12px;font-size:15px;white-space:nowrap}
+.tools{display:flex;gap:6px;margin-top:8px}
+.tools input{flex:1;min-width:0;font-size:16px;padding:9px 10px;border-radius:8px;border:0}
+.btn{border:0;border-radius:10px;padding:11px 14px;font-size:16px;font-weight:700;background:var(--blue);color:#fff;cursor:pointer}
+.btn.gray{background:#dfe4ea;color:var(--ink)}.btn.red{background:var(--red)}.btn.green{background:var(--ok)}.btn.org{background:var(--warn)}
+.btn.mic{background:#e53935;white-space:nowrap}
+.btn:disabled{opacity:.45}
+main{padding:10px 8px 90px;max-width:720px;margin:0 auto}
+.yard{display:grid;grid-template-columns:16px 18px 1fr .5fr 1fr 18px 16px;gap:6px 5px;align-items:stretch}
+.road,.house{grid-column:1;border-right:3px solid #555;color:#33414e;writing-mode:vertical-rl;text-align:center;font-size:12px;font-weight:700;letter-spacing:4px;padding:6px 0}
+.road span,.house span{padding:4px 0;position:sticky;top:140px}.house{grid-column:7;border-right:0;border-left:3px solid #555}.roadtop{text-align:center;font-size:12px;font-weight:700;color:#33414e;border-bottom:3px solid #555;padding-bottom:2px}
+.side{writing-mode:vertical-rl;text-align:center;font-size:12px;font-weight:700;letter-spacing:4px;color:#33414e;z-index:1;display:flex;justify-content:flex-start;align-items:center;min-height:0}
+.side span{padding:4px 0;position:sticky;top:140px}.side.sg{color:#2e7d32;justify-content:center}.side.sr{color:#c62828;justify-content:center}.side.sg span,.side.sr span{position:static;background:var(--bg,#eef1f4)}
+.roadtop.roadbot{border-bottom:0;border-top:3px solid #555;padding:2px 0 0}
+.colh{text-align:center;font-weight:800;font-size:16px;padding:6px 0;background:#d9e2ec;border-radius:8px}
+.num{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:var(--sub)}
+.num.na span,.num.nb span{writing-mode:vertical-rl;text-orientation:sideways;display:inline-block}.num.nb span{transform:rotate(180deg)}
+.slot.ra .half,.slot.rb .half{justify-content:center}
+.slot.ra .half .lv,.slot.rb .half .lv{position:absolute;top:4px;left:0;right:0;margin:0 auto;width:14px;writing-mode:vertical-rl;text-orientation:sideways;white-space:nowrap;text-align:center;font-size:11px;line-height:14px}
+.slot.rb .half .lv{transform:rotate(180deg)}
+.slot.ra .half .em,.slot.rb .half .em{writing-mode:vertical-rl;text-orientation:sideways;white-space:nowrap}.slot.rb .half .em{transform:rotate(180deg)}
+.slot{background:var(--card);border:2px solid #8a99a8;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-height:112px}
+.slot.ra,.slot.rb{min-height:150px}
+.rt{writing-mode:vertical-rl;white-space:nowrap;line-height:1}.slot.rb .rt{transform:rotate(180deg)}
+.rt .no{font-weight:800}.rt .dt{margin:0 3px 0 0}.slot.rb .rt .dt{margin:0 3px 0 0}
+.slot.ra .half.old,.slot.rb .half.old{box-shadow:inset 0 0 0 3px var(--warn)}.slot.ra .half.old .no::after,.slot.rb .half.old .no::after{display:none!important}
+.oldtag{position:absolute;bottom:4px;left:0;right:0;margin:0 auto;width:fit-content;writing-mode:vertical-rl;text-orientation:sideways;white-space:nowrap;font-size:11px;font-weight:800;line-height:14px;padding:4px 1px;border-radius:4px;background:var(--warn);color:#fff}.slot.rb .oldtag{transform:rotate(180deg)}.half.old{padding-bottom:76px!important}.half.hit.old{outline:5px solid var(--warn);outline-offset:-5px;background:#f6e3d2;box-shadow:none!important}
+.half{flex:1;padding:5px 8px;cursor:pointer;position:relative;display:flex;flex-direction:column;justify-content:center;min-height:54px}
+.half.u{background:var(--up);border-bottom:2px dashed #8a99a8}.half.l{background:var(--dn)}
+.half .lv{position:absolute;right:5px;top:3px;font-size:10px;color:var(--sub);font-weight:700}
+.half .no{font-size:22px;font-weight:800;letter-spacing:.5px;line-height:1.1;word-break:break-all}
+.half .dt{font-size:13px;color:#33414e;margin-top:2px}
+.slot.ra{flex-direction:row-reverse}.slot.rb{flex-direction:row}
+.slot.ra .half,.slot.rb .half{padding:34px 2px 6px;min-width:0;align-items:center;text-align:center}
+.slot.ra .half.u{border-bottom:0;border-left:2px dashed #8a99a8}.slot.rb .half.u{border-bottom:0;border-right:2px dashed #8a99a8}
+.slot.ra .half .no,.slot.rb .half .no{font-size:16px;letter-spacing:0;white-space:nowrap;word-break:normal}.slot.ra .half .dt,.slot.rb .half .dt{font-size:11px;white-space:nowrap;letter-spacing:-.2px}
+
+.slot.ra .half.old .no::after,.slot.rb .half.old .no::after{display:block;width:fit-content;margin:3px 0 0}
+.half .em{font-size:13px;color:#9aa6b2}
+/* 0.65 찾은 칸은 초록 (노랑은 잘 안 보임), 가장 오래된 칸은 밤색 */
+.half.hit{outline:5px solid #2e7d32;outline-offset:-5px;background:#d4efd6}
+.half.hit.first{outline:6px solid #e65100;outline-offset:-6px;background:#ffe0b2}
+.half.old .no::after{content:"제일 오래됨";font-size:10px;font-weight:700;background:var(--warn);color:#fff;border-radius:4px;padding:1px 4px;margin-left:5px;vertical-align:middle}
+.half.pend::before{content:"올리는 중";position:absolute;left:5px;top:3px;font-size:10px;color:#fff;background:#888;border-radius:4px;padding:0 4px}
+.foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.foot .btn{flex:1;min-width:140px}
+.note{font-size:13px;color:var(--sub);margin-top:10px;line-height:1.6}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20;align-items:flex-end;justify-content:center}
+#sheet.on{display:flex}
+#sheet .box{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+#sheet h3{margin:0 0 8px;font-size:19px}
+label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
+.box input,.box select,.box textarea{width:100%;font-size:20px;padding:10px;border:2px solid var(--line);border-radius:10px}
+.box input:focus{border-color:var(--blue);outline:0}
+.row2{display:flex;gap:8px}.row2>*{flex:1}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.acts .wide{grid-column:1/-1}
+#heard{font-size:14px;color:#333;background:#f4f6f8;border-radius:8px;padding:8px;margin-top:8px;min-height:20px;display:none}
+.hist{margin-top:14px;border-top:1px solid var(--line);padding-top:8px}
+.hist h4{margin:4px 0 6px;font-size:15px}
+.hi{font-size:13px;padding:7px 0;border-bottom:1px solid #eef1f4;line-height:1.5}
+.hi b{font-weight:700}.hi .w{color:var(--sub)}
+.hi button{font-size:12px;padding:4px 8px;border-radius:6px;border:1px solid var(--line);background:#fff;margin-left:6px}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 5px;color:#fff;margin-right:4px}
+.t-add{background:#1b6e3c}.t-edit{background:#1f5fa0}.t-del{background:#b3261e}.t-move{background:#7a4fb0}.t-undo{background:#666}.t-dst{background:#B4560C}.t-set{background:#555}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;z-index:40;display:none;max-width:92vw;text-align:center}
+.setup{background:#fff;border-radius:12px;padding:14px;line-height:1.7;font-size:15px}
+.setup .btn{width:100%;margin:6px 0}
+#qr{display:flex;justify-content:center;margin:10px 0}
+#qr img,#qr canvas{width:220px;height:220px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;word-break:break-all;background:#f4f6f8;padding:8px;border-radius:8px}
+.listen{animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.55}}
+</style>
+<style>.dests{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 4px}.btn.dst{background:#1f5fa0;color:#fff;font-size:15px;padding:12px 6px}.dests .btn{margin:0;width:100%}#plBan{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#1f5fa0;color:#fff;font-size:15px;padding:10px 12px}#plBan button{margin-left:auto;background:#fff;color:#1f5fa0;border:none;border-radius:8px;padding:6px 12px;font-weight:700}</style><style>.dests .btn.dst{position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}.dests .btn.dst span{position:relative;z-index:1}.dests .btn.dst::before{content:"";position:absolute;left:0;top:0;bottom:0;width:0;background:#c0392b}.dests .btn.dst.hold::before{width:100%;transition:width 5s linear}.ebox{margin-top:10px;padding:10px;border:2px solid #c0392b;border-radius:10px;background:#fff5f4}.ebt{font-size:14px;margin-bottom:6px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}.row3 .btn{margin:0;width:100%;font-size:14px;padding:10px 4px}.btn.dadd{background:#fff;color:#1f5fa0;border:2px dashed #1f5fa0;font-size:15px;padding:12px 6px;margin:0;width:100%}</style><style>.nhint{font-weight:400;color:#888;font-size:11px}#fNo.hold{background:linear-gradient(90deg,#ffe2dd 0,#ffe2dd 100%) no-repeat;background-size:0 100%;animation:nh 5s linear forwards}@keyframes nh{to{background-size:100% 100%}}#fNo.txt{border-color:#1f5fa0;background:#f2f7ff}</style><style>/* 0.42 글자 크게·진하게 */
+.yard{grid-template-columns:20px 24px 1fr .5fr 1fr 24px 20px}
+.rt{text-orientation:sideways}
+.road,.house{font-size:16px;font-weight:800;color:#1b2733;letter-spacing:5px}
+.roadtop{font-size:16px;font-weight:800;color:#1b2733}
+.side{font-size:16px;font-weight:800;color:#1b2733;letter-spacing:5px}.side.sg{color:#2e7d32}.side.sr{color:#c62828}
+.colh{font-size:19px;font-weight:900;color:#13202c;background:#c9d5e2}
+.num{font-size:24px;font-weight:900;color:#1b2733}
+.slot.ra .half,.slot.rb .half{padding-top:46px}
+.slot.ra .half .lv,.slot.rb .half .lv{font-size:16px;line-height:20px;width:20px;font-weight:900;color:#1b2733;top:5px}
+.slot.ra .half .em,.slot.rb .half .em{color:#4f5d6b;font-weight:800}
+</style><script>/*UPDBLINK 공통 업데이트 깜빡임 (2026-12-14, 대표님 모든 프로그램)
+  새 판이 있는데 아직 바뀌지 않은 동안 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡입니다.
+  - 새 판을 찾으면 UPDBLINK.on(단추, '0.26', '까닭')  → 깜빡임 시작, 설명(title)에 새 판 번호와 까닭
+  - 새 판으로 바뀌었거나 최신판이면 UPDBLINK.off(단추)
+  - 받기·설치가 끝나 화면이 다시 열리면 새 코드에는 깜빡임이 없으므로 저절로 멈춥니다.
+  - 움직임 줄이기 설정을 켠 기기에서도 색은 바뀌어 보이게 합니다(깜빡임만 느리게).
+  쓰는 법: index.html의 <head> 안에 이 파일 내용을 <script>로 그대로 넣습니다(따로 받는 파일 없이). */
+(function(root){
+  if(root.UPDBLINK)return;
+  var CSS='@keyframes updBlinkK{0%,100%{background:#ffd54a;color:#1b1b1b;border-color:#e53935;box-shadow:0 0 0 0 rgba(229,57,53,0)}'+
+    '50%{background:#e53935;color:#fff;border-color:#ffd54a;box-shadow:0 0 0 5px rgba(229,57,53,.45)}}'+
+    '.upd-blink{animation:updBlinkK 1s ease-in-out infinite!important;position:relative;font-weight:700!important}'+
+    '.upd-blink::after{content:attr(data-ubv);position:absolute;top:-9px;right:-6px;background:#e53935;color:#fff;font-size:10px;line-height:1;'+
+    'padding:2px 4px;border-radius:8px;border:1px solid #fff;white-space:nowrap;pointer-events:none}'+
+    '@media (prefers-reduced-motion:reduce){.upd-blink{animation-duration:2s!important}}';
+  function css(){
+    if(document.getElementById('updBlinkCss'))return;
+    var s=document.createElement('style');s.id='updBlinkCss';s.textContent=CSS;
+    (document.head||document.documentElement).appendChild(s);
+  }
+  function el(b){return typeof b==='string'?document.getElementById(b):b}
+  var A={ver:'',why:''};
+  A.on=function(b,ver,why){
+    b=el(b);if(!b)return;css();
+    A.ver=String(ver||'');function UBVL(v){v=String(v||'').replace(/^\s*v(er)?\.?\s*/i,'');return v?'Ver '+v:''}A.why=why||'';
+    if(!b.classList.contains('upd-blink')){
+      if(b.getAttribute('data-ub-title')===null)b.setAttribute('data-ub-title',b.getAttribute('title')||'');
+      b.classList.add('upd-blink');
+    }
+    b.setAttribute('data-ubv',A.ver?'새 판 '+UBVL(A.ver):'새 판');
+    var t='새 판'+(A.ver?'('+UBVL(A.ver)+')':'')+'이 나왔습니다. '+(A.why||'저절로 받아 설치합니다. 지금 바로 바꾸려면 이 단추를 누르세요.')+' (기록은 그대로 남습니다)';
+    b.setAttribute('title',t);if(b.dataset&&'tip' in b.dataset)b.dataset.tip=t;
+  };
+  A.off=function(b){
+    b=el(b);if(!b)return;
+    b.classList.remove('upd-blink');b.removeAttribute('data-ubv');
+    var o=b.getAttribute('data-ub-title');if(o!==null){b.setAttribute('title',o);b.removeAttribute('data-ub-title')}
+    A.ver='';A.why='';
+  };
+  A.is=function(b){b=el(b);return !!(b&&b.classList.contains('upd-blink'))};
+  /* 버전 비교: '0.26' > '0.9' 처럼 점으로 나눈 숫자로 견줌 */
+  A.newer=function(a,b){var x=String(a).split('.'),y=String(b).split('.');
+    for(var i=0;i<Math.max(x.length,y.length);i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d>0}return false};
+  root.UPDBLINK=A;
+})(typeof window!=='undefined'?window:this);</script>
+</head>
+<body>
+<header>
+  <div id="upd"><span id="updT"></span><br><button class="btn green" id="updGo" type="button">업데이트</button><button class="btn gray" id="updNo" type="button">나중에</button><div id="updUb"><i id="updB"></i></div></div>
+  <div id="rep"><span id="repT"></span><br><button class="btn green" id="repGo" type="button">바꾸기</button><button class="btn gray" id="repNo" type="button">그대로</button></div>
+  <h1><img src="icon-192.png?v=045" alt="" width="26" height="26" style="border-radius:6px"><span class="h1t">야적장 LVT 배치도</span> <small id="ver"></small><button class="btn" id="bInst" type="button" style="margin-left:auto;margin-right:6px">📌 바탕화면 바로가기</button><button class="btn" id="bUpdNow" type="button" title="지금 바로 새 판이 있는지 보고, 있으면 받아서 바꿉니다 (기록은 그대로)" style="background:transparent;color:#ffe38a;border:1px solid #ffd54a;padding:5px 10px;font-size:14px;white-space:nowrap">⟳ 업데이트</button></h1>
+  <div id="bar">불러오는 중</div>
+  <div class="tools">
+    <input id="q" inputmode="text" placeholder="팔레트 번호 찾기 (글자·기호도 됨)" autocomplete="off">
+    <button class="btn mic" id="gMic" type="button">🎤 말로 기록</button>
+  </div>
+</header>
+<main id="main"></main>
+<div id="sheet"><div class="box" id="sbox"></div></div>
+<div id="toast"></div>
+<script>
+/* 공통 관리자 잠금 (대표님 프로젝트 지침 43·44, 2026-12-09)
+   기준: 연차유급휴가계산기 Ver0.168·0.169·0.173
+   - 관리자 기능은 관리자 비밀번호를 두 번 넣어야 열림 (한 번 열면 그 창을 닫을 때까지 다시 묻지 않음)
+   - 틀린 횟수 1~10번, 잠금 시간 1~10분 드롭다운
+   - 지문으로 열기: 앱 안이면 window.AdmBio (안드로이드 BiometricPrompt), 브라우저면 WebAuthn 플랫폼 인증(지문·얼굴·Windows Hello)
+   - 기계 접근 차단: 비밀번호 시도 1초 5번 / 1분 30번, 일반 요청 1초 30번 / 1분 300번 → 그 기기 60분 막음
+   비밀번호는 어디에도 저장하지 않고 PBKDF2 지문(cfg={s,h,n,m,at})만 둡니다.
+
+   쓰는 법:
+   ADMLOCK.init({name:'창고 재고', ns:'ws', get:()=>cfg또는null, put:cfg=>저장(null이면 끔), toast:(t,ms)=>{}, shared:true})
+     shared  여러 사람이 함께 쓰는 프로그램이면 true (설정 창 안내 글만 달라짐)
+   await ADMLOCK.need('분류 지우기')  → true면 진행, false면 멈춤 (비밀번호를 안 정했으면 바로 true)
+   ADMLOCK.open()                     → 🔐 관리자 비밀번호 설정 창
+   ADMLOCK.hit()                      → 저장·올리기 같은 요청마다 부름. 기계 접근이면 false (그리고 막힘 화면)
+   ADMLOCK.rate(key,perSec,perMin)    → 막힌 남은 ms (0이면 통과)
+   ADMLOCK.W                          → '⚠' 표시 글자 */
+/* 2026-12-11 넓은 글자(전각)·한글 자판 글자 → 보통 글자 (A.norm), 예전 비밀번호는 A.match 로 그대로 열림
+   2026-12-10 지침 49 + 비밀번호 칸 보호:
+   - 비밀번호 칸은 브라우저가 비밀번호 칸으로 알아보지 못하게 type=text + 글자 가리기(-webkit-text-security, 안 되는 브라우저는 직접 ●로 가림)
+     → 크롬·엣지·웨일·삼성 인터넷·파이어폭스·사파리 모두 "비밀번호 저장" 창이 뜨지 않음
+   - 저절로 채워지면(자동 완성) 바로 지우고 "직접 쳐 주세요"
+   - 비밀번호 칸 복사·잘라내기·붙여넣기·끌어 놓기·오른쪽 단추 막기
+   - 관리자 기능은 들어갈 때마다 비밀번호(또는 지문)를 묻고, "이 기기 기억하기"는 처음부터 [하지 않음] */
+(function(root){
+'use strict';
+const A={W:'⚠',o:null};
+const css='.alk-bg{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font-family:inherit}'+
+'.alk-bg.full{background:#1f3b57}.alk-box{background:#fff;color:#222;border-radius:14px;padding:18px;max-width:440px;width:92%;max-height:92vh;overflow:auto;font-size:16px;line-height:1.6;box-shadow:0 8px 30px rgba(0,0,0,.35);box-sizing:border-box}'+
+'.alk-box h3{margin:0 0 8px;font-size:19px}.alk-box label{display:block;margin-top:8px}.alk-box input[type=password],.alk-box input[type=text],.alk-box input.alk-pw{font-size:18px;width:100%;box-sizing:border-box;padding:8px;border:1px solid #bbb;border-radius:8px}'+
+'.alk-box select{font-size:17px;padding:4px}.alk-note{font-size:14px;color:#555;line-height:1.6}.alk-msg{min-height:24px;color:#c0392b;font-weight:700;margin-top:6px}'+
+'.alk-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.alk-b{font-size:17px;padding:10px 14px;border:0;border-radius:9px;background:#2e7d32;color:#fff;cursor:pointer;flex:1}'+
+'.alk-b.g{background:#777}.alk-b.b{background:#2b5fa8}.alk-b:disabled{opacity:.5}.alk-top{display:flex;justify-content:flex-end;margin:-6px -6px 4px 0}.alk-x{font-size:15px;padding:6px 12px;border:0;border-radius:8px;background:#777;color:#fff;cursor:pointer}'+
+'.alk-pw{-webkit-text-security:disc;text-security:disc;font-family:monospace;letter-spacing:2px}.alk-pw.see{-webkit-text-security:none;text-security:none}@keyframes alkAF{from{}to{}}.alk-pw:-webkit-autofill,.alk-pw:autofill{animation-name:alkAF;animation-duration:1ms}'+
+/* 2026-12-11 잠금 화면 위에도 새 판 받기·설치 % 띠가 보이게 (잠금 화면에서도 자동 업데이트) */'body:has(.alk-bg) #upd,body:has(.alk-bg) #updBar,body:has(.alk-bg) #updBox{position:fixed!important;top:0;left:0;right:0;z-index:2147483600!important}'+
+'.alk-warn{background:#fff3cd;border-radius:8px;padding:8px;font-size:14px;line-height:1.6;margin:6px 0}';
+function st(){if(document.getElementById('alk-css'))return;const s=document.createElement('style');s.id='alk-css';s.textContent=css;document.head.appendChild(s)}
+function K(k){return 'alk_'+A.o.ns+'_'+k}
+function lg(k,d){try{const v=localStorage.getItem(K(k));return v==null?d:JSON.parse(v)}catch(e){return d}}
+function ls(k,v){try{v==null?localStorage.removeItem(K(k)):localStorage.setItem(K(k),JSON.stringify(v))}catch(e){}}
+function sg(k){try{return sessionStorage.getItem(K(k))}catch(e){return null}}
+function ss(k,v){try{v==null?sessionStorage.removeItem(K(k)):sessionStorage.setItem(K(k),v)}catch(e){}}
+function toast(t,ms){try{A.o.toast?A.o.toast(t,ms||8000):console.log(t)}catch(e){}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const b64=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
+const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+A.hash=async(pw,s)=>{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt:ub(s),iterations:150000,hash:'SHA-256'},k,256))};
+/* 2026-12-11 넓은 글자(전각, 한글 입력기 Shift+Space)로 친 비밀번호 ｅｑｍ９ → eqm9, 한글 자판 상태로 친 ㅁㅠㅊ → abc 로 바꿔 받음
+   (띄엄띄엄 보이고 맞는 비밀번호가 틀렸다고 나오던 것 고침). 예전에 넓은 글자로 정한 비밀번호도 A.match 가 열어 줌 */
+const HK={'ㄱ':'r','ㄲ':'R','ㄴ':'s','ㄷ':'e','ㄸ':'E','ㄹ':'f','ㅁ':'a','ㅂ':'q','ㅃ':'Q','ㅅ':'t','ㅆ':'T','ㅇ':'d','ㅈ':'w','ㅉ':'W','ㅊ':'c','ㅋ':'z','ㅌ':'x','ㅍ':'v','ㅎ':'g','ㅏ':'k','ㅐ':'o','ㅑ':'i','ㅒ':'O','ㅓ':'j','ㅔ':'p','ㅕ':'u','ㅖ':'P','ㅗ':'h','ㅛ':'y','ㅜ':'n','ㅠ':'b','ㅡ':'m','ㅣ':'l','ㅘ':'hk','ㅙ':'ho','ㅚ':'hl','ㅝ':'nj','ㅞ':'np','ㅟ':'nl','ㅢ':'ml','ㄳ':'rt','ㄵ':'sw','ㄶ':'sg','ㄺ':'fr','ㄻ':'fa','ㄼ':'fq','ㄽ':'ft','ㄾ':'fx','ㄿ':'fv','ㅀ':'fg','ㅄ':'qt'};
+const HC='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',HV='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ',HT=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+A.WIDE=/[！-～　]/;
+A.half=v=>String(v==null?'':v).replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/　/g,' ');
+A.full=v=>String(v==null?'':v).replace(/[\x21-\x7E]/g,c=>String.fromCharCode(c.charCodeAt(0)+0xFEE0));
+A.norm=v=>A.half(v).replace(/[가-힣ㄱ-ㅣ]/g,ch=>{const c=ch.charCodeAt(0);if(c>=0xAC00&&c<=0xD7A3){const i=c-0xAC00;return (HK[HC[Math.floor(i/588)]]||'')+(HK[HV[Math.floor(i%588/28)]]||'')+(HK[HT[i%28]]||'')}return HK[ch]||ch});
+A.match=async(x,c)=>{if(!c||!c.s)return false;const n=A.norm(x),L=[];[n,x,A.half(x),A.full(n)].forEach(v=>{if(v&&L.indexOf(v)<0)L.push(v)});
+  for(const v of L){let h='';try{h=await A.hash(v,c.s)}catch(e){}if(h&&h===c.h)return true}return false};
+A.cfg=()=>{try{const c=A.o.get();return c&&c.h&&c.s?c:null}catch(e){return null}};
+A.trustG=()=>lg('trust',null);
+A.trustS=(h,days)=>{if(!days){ls('trust',null);return}ls('trust',{h,until:days<0?0:Date.now()+days*86400000,days})};
+A.trusted=()=>{const c=A.cfg(),t=A.trustG();return !!(c&&t&&t.h===c.h&&(!t.until||t.until>Date.now()))};
+A.ok=()=>{const c=A.cfg();return !c||A.trusted()};   /* 지침 49: 들어갈 때마다 묻기 (세션 기억 안 함) */
+A.lock=()=>ss('unlk',null);
+
+/* 기계 접근: key마다 셈. 막힌 남은 ms */
+A.rate=function(key,ps,pm){ps=ps||5;pm=pm||30;const now=Date.now();let o=lg('rate_'+key,{})||{};
+  if((o.bot||0)>now)return o.bot-now;const t=(o.t||[]).filter(x=>now-x<60000);t.push(now);o.t=t.slice(-(pm+5));
+  if(t.filter(x=>now-x<1000).length>=ps||t.length>=pm){o.bot=now+3600000;o.t=[]}
+  ls('rate_'+key,o);return (o.bot||0)>now?o.bot-now:0};
+A.botLeft=()=>{const now=Date.now();let m=0;['pw','req'].forEach(k=>{const o=lg('rate_'+k,{})||{};m=Math.max(m,(o.bot||0)-now)});return Math.max(0,m)};
+A.failG=()=>lg('fail',{})||{};A.failS=f=>ls('fail',f);
+A.lockLeft=()=>Math.max(0,(A.failG().until||0)-Date.now(),A.botLeft());
+function botScreen(){st();if(document.getElementById('alk-bot'))return;const w=document.createElement('div');w.id='alk-bot';w.className='alk-bg full';
+  w.innerHTML='<div class="alk-box"><h3>⛔ 잠시 막혔습니다</h3><div>사람이 할 수 없는 빠르기(1초에 수십 번, 1분에 수백 번)로 요청이 들어와 기계 접근으로 보고 이 기기에서 <b>60분 동안</b> 막았습니다.</div><div class="alk-msg" id="alk-bt"></div></div>';
+  document.body.appendChild(w);const t=()=>{const L=A.botLeft();if(L<=0){clearInterval(i);w.remove();return}const s=Math.ceil(L/1000);w.querySelector('#alk-bt').textContent=Math.floor(s/60)+'분 '+(s%60)+'초 남음'};t();const i=setInterval(t,1000)}
+A.hit=function(){if(A.rate('req',30,300)>0){botScreen();return false}return true};
+A.botCheck=function(){if(A.botLeft()>0)botScreen()};
+
+/* 지문 */
+function br(){return root.AdmBio&&root.AdmBio.bioAsk?root.AdmBio:null}
+A.bioG=()=>lg('bio',null);A.bioS=v=>ls('bio',v);
+A.bioOn=()=>{const c=A.cfg(),b=A.bioG();return !!(c&&b&&b.h===c.h)};
+A.bioCan=async()=>{try{const b=br();if(b)return b.bioCan()===0;if(root.AdmBioNone)return false;
+  return !!(root.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}};
+A.bioAsk=function(enroll){return new Promise(async res=>{const b=br(),nm=A.o.name+' 관리자 확인';
+  if(b){root.ADMLOCK_bio=(ok,m)=>{root.ADMLOCK_bio=null;res({ok:!!ok,m:m||''})};b.bioAsk(nm,enroll?'지문을 한 번 대 주시면 다음부터 지문으로 열립니다':'지문을 대 주세요');return}
+  try{if(enroll){const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:A.o.name},user:{id:rnd(16),name:'admin',displayName:'관리자'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});res({ok:!!c,cid:c&&b64(c.rawId)});return}
+    const g=A.bioG();const c=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:ub(g.cid),transports:['internal']}],userVerification:'required',timeout:60000}});res({ok:!!c})}
+  catch(e){res({ok:false,m:e&&e.name==='NotAllowedError'?'cancel':String(e&&e.message||e)})}})};
+/* 2026-12-10 [👆 지문 추가]: 이 기기에 손가락(지문·얼굴)을 더 등록하는 화면을 바로 열고, 다음에 비밀번호로 들어오면 곧바로 이 프로그램에 지문을 켬 */
+A.addFinger=function(){ls('wantBio',1);const b=root.AdmBio&&root.AdmBio.addFinger?root.AdmBio:null;
+  if(b){toast('👆 모바일 폰 지문 등록 화면을 엽니다. 손가락을 더 등록한 뒤 이 앱으로 돌아오세요. 그다음 비밀번호로 한 번 들어오면 바로 지문으로 열기가 켜집니다',12000);try{b.addFinger()}catch(e){}return}
+  const ua=navigator.userAgent,win=/Windows/.test(ua),mac=/Macintosh/.test(ua)&&!('ontouchend' in document),ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&'ontouchend' in document),and=/Android/.test(ua);
+  const step=win?'Windows <b>설정 &gt; 계정 &gt; 로그인 옵션 &gt; 지문 인식(Windows Hello)</b> &gt; [다른 손가락 추가]<div class="alk-row"><a class="alk-b b" style="text-decoration:none" href="ms-settings:signinoptions-launchfingerprintenrollment">🪟 Windows 지문 등록 화면 열기</a><a class="alk-b g" style="text-decoration:none" href="ms-settings:signinoptions">로그인 옵션 열기</a></div>'
+    :ios?'<b>설정 &gt; Face ID 및 암호</b>(또는 Touch ID 및 암호) &gt; 암호 입력 &gt; [지문 추가] 또는 [대체 외모 설정]'
+    :mac?'<b>시스템 설정 &gt; Touch ID 및 암호</b> &gt; [지문 추가]'
+    :and?'<b>설정 &gt; 보안 및 개인정보 보호 &gt; 생체 인식 &gt; 지문</b> &gt; [지문 추가] (삼성 모바일 폰 기준)'
+    :'기기 설정의 지문(생체 인식) 메뉴에서 손가락을 추가하세요';
+  const c=A.cfg(),can=c&&A.ok();
+  const w=modal('<div class="alk-top"><button class="alk-x" data-no>닫기</button></div><h3>👆 지문 추가</h3><div class="alk-note">브라우저는 보안 때문에 기기의 지문 등록 화면을 대신 열 수 없는 곳이 많습니다. 아래 순서로 손가락을 더 등록해 주세요.</div><div class="alk-warn">'+step+'</div>'+
+    '<div class="alk-note">손가락을 등록한 뒤 '+(can?'아래 [이 기기에서 지문으로 열기 켜기]를 누르면 바로 켜집니다.':'관리자 비밀번호로 한 번 들어오면 바로 지문으로 열기가 켜집니다.')+'</div>'+
+    '<div class="alk-row">'+(can?'<button class="alk-b b" id="alkFgOn">👆 이 기기에서 지문으로 열기 켜기</button>':'')+'<button class="alk-b g" data-no>닫기</button></div>');
+  w.querySelectorAll('[data-no]').forEach(x=>x.onclick=()=>w.remove());
+  const on=w.querySelector('#alkFgOn');if(on)on.onclick=async()=>{if(await A.bioEnroll()){ls('wantBio',null);w.remove()}}};
+A.bioEnroll=async function(){const c=A.cfg();if(!c){toast('먼저 관리자 비밀번호를 정해 주세요');return false}
+  if(!(await A.bioCan())){toast('이 기기에서는 지문(또는 얼굴·Windows Hello)을 쓸 수 없습니다. 기기 설정에 지문을 먼저 등록해 주세요',10000);return false}
+  const r=await A.bioAsk(true);if(!r.ok){if(r.m!=='cancel')toast('지문 등록을 하지 못했습니다: '+(r.m||''),9000);return false}
+  A.bioS({h:c.h,cid:r.cid||'',at:new Date().toISOString(),app:!!br()});toast('✔ 이 기기에서 다음부터 지문으로 관리자 기능이 열립니다',9000);return true};
+
+/* 비밀번호 칸: 브라우저가 비밀번호 칸으로 알아보지 못하게 (저장·자동 채움 안 됨) */
+const TS=(()=>{try{return CSS.supports('-webkit-text-security','disc')||CSS.supports('text-security','disc')}catch(e){return false}})();
+function pwIn(id){return '<input id="'+id+'" class="alk-pw" type="text" name="alk'+Math.random().toString(36).slice(2,9)+'" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" aria-label="관리자 확인 칸">'}
+const BUL='\u25CF';
+function pv(el){return el._m?el._v:el.value}  /* 읽은 뒤 A.norm 으로 맞춤 */
+function pc(el){el._v='';el.value=''}
+function pwSee(el,on){if(on){el.classList.add('see');if(el._m){el._m=0;el.value=el._v}}else{el.classList.remove('see');if(!TS){el._v=el.value;el._m=1;el.value=BUL.repeat(el._v.length)}}}
+function secure(el,say){if(!el||el._sec)return;el._sec=1;el._v='';el._k=0;el._m=TS?0:1;
+  const warn=t=>{try{say(t)}catch(e){}};
+  const wipe=()=>{pc(el);warn('⚠ 저절로 채워진 글자를 지웠습니다. 비밀번호는 직접 쳐 주세요');};
+  ['copy','cut','paste','drop','dragstart','contextmenu'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();warn('⚠ 비밀번호 칸은 복사·붙여넣기를 막아 두었습니다. 직접 쳐 주세요')},true));
+  el.addEventListener('keydown',e=>{el._k=Date.now();if((e.ctrlKey||e.metaKey)&&/^[cxv]$/i.test(e.key)){e.preventDefault();warn('⚠ 비밀번호 칸은 복사·붙여넣기를 막아 두었습니다. 직접 쳐 주세요')}},true);
+  el.addEventListener('beforeinput',e=>{const t=e.inputType||'';if(/^insertFromPaste|insertFromDrop|insertFromYank|deleteByCut/.test(t)){e.preventDefault();warn('⚠ 비밀번호 칸은 복사·붙여넣기를 막아 두었습니다. 직접 쳐 주세요');return}
+    if(t==='insertReplacementText'||(!t&&!el._comp)){e.preventDefault();wipe();return}el._k=Date.now()},true);
+  el.addEventListener('animationstart',e=>{if(e.animationName==='alkAF')setTimeout(wipe,0)});
+  el.addEventListener('compositionstart',()=>{el._comp=1;el._k=Date.now()});
+  el.addEventListener('compositionend',()=>{el._comp=0;el._k=Date.now();fix();setTimeout(()=>wide(1),0)});
+  /* 넓은 글자·한글 자판 글자는 칸 안에서 바로 보통 글자로 (masked 칸은 fix가 바꿈) */
+  function wide(hg){if(el._m||el._comp)return;const o=el.value;if(!(A.WIDE.test(o)||(hg&&/[가-힣ㄱ-ㅣ]/.test(o))))return;const p=el.selectionStart==null?o.length:el.selectionStart,n=hg?A.norm(o):A.half(o);el.value=n;try{const q=Math.max(0,p+n.length-o.length);el.setSelectionRange(q,q)}catch(e){}}
+  let last=0;
+  function fix(){if(!el._m||el._comp)return;const d=el.value;let add='',nb=0;for(const ch of d){if(ch===BUL)nb++;else add+=ch}
+    const v=el._v,rm=v.length-nb;let c=el.selectionStart==null?d.length:el.selectionStart;let st=Math.max(0,c-add.length);
+    add=A.norm(add);const nv=v.slice(0,st)+add+v.slice(st+Math.max(0,rm));el._v=nv;el.value=BUL.repeat(nv.length);try{el.setSelectionRange(st+add.length,st+add.length)}catch(e){}}
+  el.addEventListener('input',e=>{const t=e.inputType;const len=pv(el).length;
+    if((t===undefined||t==='insertReplacementText')&&Date.now()-el._k>400&&el.value.length>1){wipe();return}
+    fix();wide();last=pv(el).length});
+  /* 처음 2초 동안 손대지 않았는데 글자가 들어오면 자동 채움으로 보고 지움 */
+  let n=0;const tm=setInterval(()=>{n++;if(!document.body.contains(el)||n>20){clearInterval(tm);return}if(el.value&&!el._k)wipe()},100)}
+
+function modal(html,full){st();const w=document.createElement('div');w.className='alk-bg'+(full?' full':'');w.innerHTML='<div class="alk-box">'+html+'</div>';document.body.appendChild(w);lift();return w}
+/* 2026-12-11 잠금 창이 떠 있는 동안 업데이트 띠(#upd·#updBar·#updBox)를 body 바로 아래로 옮겨 잠금 창 위에 보이게, 잠금 창이 닫히면 제자리로 */
+function lift(){['upd','updBar','updBox'].forEach(id=>{const u=document.getElementById(id);if(!u||u.parentElement===document.body||u._alkPh)return;const ph=document.createComment('alk-upd');u.parentNode.insertBefore(ph,u);u._alkPh=ph;document.body.appendChild(u)});
+  if(!A._mo&&root.MutationObserver){A._mo=new MutationObserver(()=>{if(document.querySelector('.alk-bg'))return;['upd','updBar','updBox'].forEach(id=>{const u=document.getElementById(id);if(u&&u._alkPh){if(u._alkPh.parentNode)u._alkPh.parentNode.insertBefore(u,u._alkPh);u._alkPh.remove();u._alkPh=null}})});A._mo.observe(document.body,{childList:true})}}
+function confirmBox(title,body,yes){return new Promise(r=>{const w=modal('<h3>'+title+'</h3><div>'+body+'</div><div class="alk-row"><button class="alk-b b" data-y>'+yes+'</button><button class="alk-b g" data-n>나중에</button></div>');
+  w.querySelector('[data-y]').onclick=()=>{w.remove();r(true)};w.querySelector('[data-n]').onclick=()=>{w.remove();r(false)}})}
+
+/* 비밀번호 두 번 넣기 창 */
+A.ask=function(what,full){const c=A.cfg();return new Promise(done=>{
+  const w=modal((full?'':'<div class="alk-top"><button class="alk-x" data-no>닫기</button></div>')+'<h3>🔐 관리자 확인</h3><div class="alk-note"><b>'+esc(A.o.name)+'</b>'+(what?' · '+esc(what):'')+'<br>관리자만 쓰는 기능입니다. 관리자 비밀번호를 <b>두 번</b> 넣어 주세요.</div>'+
+   (A.bioOn()?'<button class="alk-b b" id="alkBio" style="width:100%;margin:10px 0 2px;font-size:19px">👆 지문으로 열기</button><div class="alk-note" style="text-align:center">또는 아래에 비밀번호를 두 번 넣으세요</div>':'')+
+   '<label>관리자 비밀번호'+pwIn('alkP1')+'</label><label>한 번 더'+pwIn('alkP2')+'</label><div class="alk-note">비밀번호는 브라우저·모바일 폰에 저장되지 않습니다. 복사·붙여넣기 없이 직접 쳐 주세요.</div>'+
+   '<label style="font-size:14px"><input type="checkbox" id="alkSee"> 비밀번호 보기</label>'+
+   '<div class="alk-row" style="margin-top:6px"><button class="alk-b g" id="alkAddFg" style="font-size:15px;padding:7px 12px" title="이 기기에 손가락(지문)을 더 등록합니다. 등록한 뒤 비밀번호로 한 번 들어오면 다음부터 지문으로 열립니다">👆 지문 추가</button></div>'+
+   '<label style="font-size:15px" title="관리자 본인의 PC·모바일 폰이면 [계속]을 고르세요. 그 기기에서는 다음부터 묻지 않습니다. 직원과 같이 쓰는 기기면 [하지 않음]을 고르세요.">이 기기 기억하기 <select id="alkTrust">'+
+   [[-1,'계속 (관리자 본인 기기)'],[30,'30일'],[7,'7일'],[1,'1일'],[0,'하지 않음 (열 때마다 묻기)']].map(x=>'<option value="'+x[0]+'"'+(x[0]===0?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></label>'+
+   '<div class="alk-note">처음에는 [하지 않음]이라 들어갈 때마다 묻습니다. 관리자 본인만 쓰는 기기에서만 다른 것을 고르세요.</div><div class="alk-msg" id="alkMsg"></div>'+
+   '<div class="alk-row"><button class="alk-b" id="alkGo">🔓 들어가기</button>'+(full?'<button class="alk-b g" id="alkExit">🚪 나가기</button>':'<button class="alk-b g" data-no>닫기</button>')+'</div>',full);
+  const q=s=>w.querySelector(s),p1=q('#alkP1'),p2=q('#alkP2'),msg=q('#alkMsg'),go=q('#alkGo');let tm=0;
+  const end=v=>{clearInterval(tm);w.remove();done(v)};
+  w.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>end(false));
+  if(q('#alkExit'))q('#alkExit').onclick=()=>{try{if(root.AdmBio&&root.AdmBio.exitApp){root.AdmBio.exitApp();return}}catch(e){}try{root.close()}catch(e){}setTimeout(()=>{document.body.innerHTML='<div style="padding:40px;font-size:18px;text-align:center">닫았습니다. 이 창을 닫아 주세요.</div>'},300)};
+  q('#alkSee').onchange=e=>{pwSee(p1,e.target.checked);pwSee(p2,e.target.checked)};
+  secure(p1,t=>msg.textContent=t);secure(p2,t=>msg.textContent=t);
+  q('#alkAddFg').onclick=()=>{A.addFinger();msg.textContent='👆 지문을 등록한 뒤 여기서 비밀번호를 두 번 넣어 들어오면 바로 지문으로 열기가 켜집니다'};
+  const tick=()=>{const L=A.lockLeft();if(L>0){const s=Math.ceil(L/1000);msg.textContent=(A.botLeft()>0?'⛔ 사람이 할 수 없는 빠르기로 계속 시도해 기계 접근으로 보고 막았습니다. ':'⛔ 비밀번호를 '+c.n+'번 틀려 ')+Math.floor(s/60)+'분 '+(s%60)+'초 동안 넣을 수 없습니다';p1.disabled=p2.disabled=go.disabled=true}
+    else if(go.disabled&&go.textContent!=='확인 중…'){msg.textContent='';p1.disabled=p2.disabled=go.disabled=false}};
+  tick();tm=setInterval(tick,1000);
+  const keep=()=>{const v=+q('#alkTrust').value;A.trustS(c.h,v)};
+  const ok=()=>{A.failS({});ss('unlk',c.h);keep();end(true);offerBio()};
+  const bb=q('#alkBio');if(bb){const bio=async()=>{if(A.lockLeft()>0)return;bb.disabled=true;const r=await A.bioAsk(false);bb.disabled=false;if(r.ok){A.failS({});ss('unlk',c.h);keep();end(true);return}if(r.m&&r.m!=='cancel')msg.textContent='지문으로 열지 못했습니다: '+r.m+' (비밀번호로 열어 주세요)'};bb.onclick=bio;setTimeout(bio,300)}
+  else setTimeout(()=>{if(!p1.disabled)p1.focus()},60);
+  const tryGo=async()=>{if(A.lockLeft()>0)return;if(A.rate('pw',5,30)>0){tick();return}const a=A.norm(pv(p1)),b=A.norm(pv(p2)),ra=pv(p1);if(!a||!b){msg.textContent='두 칸 모두 넣어 주세요';return}
+    go.disabled=true;go.textContent='확인 중…';const okp=a===b&&await A.match(ra,c);go.textContent='🔓 들어가기';go.disabled=false;
+    if(okp){ok();return}
+    const f=A.failG();f.n=(f.n||0)+1;pc(p1);pc(p2);
+    if(f.n>=c.n){f.n=0;f.until=Date.now()+c.m*60000;A.failS(f);tick()}
+    else{A.failS(f);msg.textContent=(a!==b?'두 칸의 비밀번호가 서로 다릅니다':'비밀번호가 맞지 않습니다')+' ('+f.n+'/'+c.n+'번 틀림, '+c.n+'번 틀리면 '+c.m+'분 동안 막힘)';p1.focus()}};
+  go.onclick=tryGo;p2.onkeydown=e=>{if(e.key==='Enter')tryGo()};p1.onkeydown=e=>{if(e.key==='Enter')p2.focus()}})};
+async function offerBio(){setTimeout(async()=>{const c=A.cfg();if(c&&!A.bioOn()&&lg('wantBio',null)){ls('wantBio',null);if(await A.bioCan()){A.bioEnroll();return}}if(!c||A.bioOn()||lg('bioAsked','')===c.h||!(await A.bioCan()))return;ls('bioAsked',c.h);
+  if(await confirmBox('👆 지문으로 열기','다음부터 이 기기에서는 비밀번호 두 번 대신 지문(또는 얼굴·Windows Hello)으로 관리자 기능을 열까요?<br>나중에 [🔐 관리자 비밀번호]에서 켜고 끌 수 있습니다.','지문으로 열기 켜기'))A.bioEnroll()},500)}
+
+/* 관리자 기능 앞에서 부름 */
+A.need=async function(what){if(A.botLeft()>0){botScreen();return false}if(A.ok())return true;return A.ask(what)};
+
+/* 🔐 관리자 비밀번호 설정 창 */
+A.open=async function(){const c=A.cfg();if(c&&!(await A.need('관리자 비밀번호 설정')))return;
+  const n=c?c.n:5,m=c?c.m:10,opt=(a,b,v,u)=>{let h='';for(let i=a;i<=b;i++)h+='<option value="'+i+'"'+(i===v?' selected':'')+'>'+i+u+'</option>';return h};
+  const w=modal('<div class="alk-top"><button class="alk-x" data-no>닫기</button></div><h3>🔐 관리자 비밀번호</h3>'+
+   '<div class="alk-note">'+esc(A.o.name)+'의 관리자 기능('+A.W+' 표시가 붙은 단추)은 이 비밀번호를 <b>두 번</b> 넣어야 열립니다. 정해 둔 횟수만큼 틀리면 정해 둔 시간 동안 아무도 넣을 수 없습니다.'+
+   (A.o.shared?'<br>이 비밀번호는 이 프로그램을 쓰는 <b>모든 기기에 함께</b> 걸립니다. 직원은 평소 일(찾기·기록)은 그대로 하고, '+A.W+' 관리자 기능만 막힙니다.':'')+
+   '<br>사람이 할 수 없는 빠르기(1초에 수십 번, 1분에 수백 번)로 시도하면 기계 접근으로 보고 그 기기를 60분 동안 막습니다.<br><b style="color:#c0392b">비밀번호를 잊으면 관리자 기능을 쓸 수 없습니다. 종이에 적어 안전한 곳에 두십시오.</b></div>'+
+   '<div style="margin:8px 0">지금: <b>'+(c?'켜짐 ('+c.n+'번 틀리면 '+c.m+'분 막힘)':'꺼짐 (아직 정하지 않음)')+'</b></div>'+
+   '<label>'+(c?'새 비밀번호 (횟수·시간만 바꾸려면 비워 두기)':'새 비밀번호 (4자 이상)')+pwIn('alkN1')+'</label>'+
+   '<label>새 비밀번호 한 번 더'+pwIn('alkN2')+'</label><div class="alk-note">비밀번호는 브라우저·모바일 폰에 저장되지 않습니다. 복사·붙여넣기 없이 직접 쳐 주세요.</div><label style="font-size:14px"><input type="checkbox" id="alkSee2"> 비밀번호 보기</label>'+
+   '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><label style="margin:0">틀린 횟수 <select id="alkN">'+opt(1,10,n,'번')+'</select></label><span>틀리면</span><label style="margin:0">잠금 시간 <select id="alkM">'+opt(1,10,m,'분')+'</select></label><span>동안 들어올 수 없음</span></div>'+
+   (A.o.shared?'':'<label style="font-size:16px;margin-top:10px"><input type="checkbox" id="alkOpen"'+(c&&c.open?' checked':'')+'> 프로그램을 열 때도 비밀번호 묻기 (프로그램 전체 잠금)</label><div class="alk-note">켜면 프로그램을 열 때마다 먼저 비밀번호(또는 지문)를 묻습니다. "이 기기 기억하기"로 대표님 기기는 묻지 않게 할 수 있습니다.</div>')+
+   (c?'<div class="alk-warn"><b>👆 이 기기에서 지문으로 열기</b>: 지금 <b>'+(A.bioOn()?'켜짐':'꺼짐')+'</b><br>켜 두면 이 기기에서는 비밀번호 두 번 대신 지문(또는 얼굴·Windows Hello)으로 열립니다. 지문은 기기 안에만 있고 이 프로그램으로 오지 않습니다. 비밀번호를 바꾸면 다시 켜야 합니다.<div class="alk-row">'+(A.bioOn()?'<button class="alk-b g" id="alkBioOff">지문으로 열기 끄기</button>':'<button class="alk-b b" id="alkBioOn">👆 지문으로 열기 켜기</button>')+'<button class="alk-b b" id="alkAddFg2">👆 지문 추가</button></div></div>':'<div class="alk-row"><button class="alk-b b" id="alkAddFg2">👆 지문 추가</button></div>')+
+   (A.trusted()?'<div class="alk-warn">이 기기는 관리자 기기로 기억되어 있어 비밀번호를 묻지 않습니다'+(A.trustG().until?' ('+new Date(A.trustG().until).toLocaleDateString('ko-KR')+'까지)':'')+'.<div class="alk-row"><button class="alk-b g" id="alkForget">이 기기 기억 지우기 (다음부터 다시 묻기)</button></div></div>':'')+
+   '<div class="alk-row"><button class="alk-b" id="alkSave">💾 저장</button>'+(c?'<button class="alk-b g" id="alkOff">비밀번호 끄기</button>':'')+'<button class="alk-b g" data-no>닫기</button></div>');
+  const q=s=>w.querySelector(s);w.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>w.remove());
+  q('#alkSee2').onchange=e=>{pwSee(q('#alkN1'),e.target.checked);pwSee(q('#alkN2'),e.target.checked)};
+  secure(q('#alkN1'),t=>toast(t,6000));secure(q('#alkN2'),t=>toast(t,6000));
+  q('#alkAddFg2').onclick=()=>{w.remove();A.addFinger()};
+  if(q('#alkBioOn'))q('#alkBioOn').onclick=async()=>{if(await A.bioEnroll()){w.remove();A.open()}};
+  if(q('#alkForget'))q('#alkForget').onclick=()=>{A.trustS(null,0);A.lock();toast('이 기기 기억을 지웠습니다. 다음부터 관리자 기능에 비밀번호를 다시 묻습니다',8000);w.remove()};
+  if(q('#alkBioOff'))q('#alkBioOff').onclick=()=>{A.bioS(null);toast('이 기기에서 지문으로 열기를 껐습니다',7000);w.remove();A.open()};
+  q('#alkSave').onclick=async()=>{const p1=A.norm(pv(q('#alkN1'))),p2=A.norm(pv(q('#alkN2'))),N=+q('#alkN').value,M=+q('#alkM').value;
+    if(!c&&p1.length<4){toast('새 비밀번호를 4자 이상 넣어 주세요',6000);return}if(p1&&p1.length<4){toast('새 비밀번호는 4자 이상입니다',6000);return}
+    if(p1!==p2){toast('새 비밀번호 두 칸이 서로 다릅니다',6000);return}
+    const x=Object.assign({},c||{});if(p1){x.s=b64(rnd(16));x.h=await A.hash(p1,x.s)}x.n=N;x.m=M;x.at=new Date().toISOString();if(q('#alkOpen'))x.open=q('#alkOpen').checked;
+    try{await A.o.put(x)}catch(e){toast('저장하지 못했습니다: '+(e&&e.message||e),9000);return}
+    ss('unlk',x.h);if(A.trustG())A.trustS(x.h,A.trustG().days||-1);A.failS({});w.remove();toast('✔ 관리자 비밀번호를 저장했습니다 ('+N+'번 틀리면 '+M+'분 막힘). '+A.W+' 관리자 기능은 이제 두 번 넣어야 열립니다',10000);if(p1&&!c)offerBio()};
+  if(q('#alkOff'))q('#alkOff').onclick=async()=>{if(!(await confirmBox('비밀번호 끄기','관리자 비밀번호를 끌까요? 그러면 누구나 '+A.W+' 관리자 기능을 쓸 수 있습니다.','끄기')))return;
+    try{await A.o.put(null)}catch(e){toast('저장하지 못했습니다',8000);return}A.bioS(null);w.remove();toast('관리자 비밀번호를 껐습니다',8000)}};
+
+/* 단추 id 목록을 관리자 기능으로 묶음: {id:'기능 이름'}. 누르면 먼저 비밀번호(또는 지문)를 묻고, 맞으면 그 단추를 다시 눌러 줌. 단추 글자 앞에 ⚠ 가 붙음 */
+A.guard=function(map){A.map=Object.assign(A.map||{},map);st();let g=document.getElementById('alk-gcss');if(!g){g=document.createElement('style');g.id='alk-gcss';document.head.appendChild(g)}
+  g.textContent=Object.keys(A.map).map(i=>'#'+i+'::before').join(',')+'{content:"⚠ "}';
+  if(A._g)return;A._g=1;let pass=null;
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,[data-alk]');if(!b||!b.id||!A.map[b.id])return;if(pass===b){pass=null;return}
+    if(A.botLeft()>0){e.stopImmediatePropagation();e.preventDefault();botScreen();return}if(A.ok()){if(!A.hit()){e.stopImmediatePropagation();e.preventDefault()}return}
+    e.stopImmediatePropagation();e.preventDefault();const id=b.id;A.need(A.map[id]).then(ok=>{if(!ok)return;const x=document.getElementById(id)||b;pass=x;x.click()})},true)};
+/* 프로그램 전체 잠금 (설정에서 켰을 때만, 함께 쓰는 프로그램은 쓰지 않음) */
+let gating=false;
+A.gate=async function(){const c=A.cfg();if(gating||A._opened||A.o.shared||!c||!c.open||A.ok())return;gating=true;st();
+  const cv=document.createElement('div');cv.id='alk-cover';cv.className='alk-bg full';document.body.appendChild(cv);
+  while(!(await A.ask('프로그램 열기',true))){}A._opened=true;cv.remove();gating=false};   /* 한 번 열면 이 창을 닫을 때까지 (다시 열면 또 물음) */
+A.init=function(o){A.o=Object.assign({name:'프로그램',ns:'app',shared:false},o);const gt=()=>{A.gate();setInterval(A.gate,1500)};if(document.body)setTimeout(gt,0);else document.addEventListener('DOMContentLoaded',gt);if(document.body)A.botCheck();else document.addEventListener('DOMContentLoaded',A.botCheck);return A};
+root.ADMLOCK=A;
+})(typeof window!=='undefined'?window:this);
+
+</script>
+<script>
+'use strict';
+const VER='0.79';  // 0.79 (2026-12-21) 관리자 칸 수 칸까지 모든 칸 글자 자판(괄호·기호), 새로고침 재고관리 안 야적장 화면도 같은 판으로 함께 올림 · 0.78 (2026-12-21) 모든 칸에 숫자·글자·괄호·특수기호를 넣을 수 있음 (예: 1627 (69박스)), 번호·찾기·생산일자 칸이 처음부터 글자 자판, 생산일자 뒤에 붙인 글자도 저장하고 선입선출은 앞 날짜로 · 0.77 (2026-12-16) 버전 표기를 'Ver 0.77'처럼 (V 대문자·er 소문자·한 칸 띄움) · 0.76 (2026-12-14) 새 판이 있으면 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡임 (받기·설치를 기다리는 동안, 저절로 바꾸기가 막혔을 때) · 0.75 (2026-12-11) 모든 칸(찾기·날짜·번호·메모) 넓은 글자(전각)를 보통 글자로, 한글 입력기 조합 중에는 칸을 고쳐 쓰지 않음 · 0.73 (2026-12-11) 비밀번호 칸 넓은 글자(전각)·한글 자판 글자를 보통 글자로, 예전 비밀번호도 열림 · 0.74 잠금(관리자 확인) 창이 떠 있어도 저절로 업데이트, % 띠가 잠금 창 위에 보임
+//  // 0.70·0.71·0.72 (2026-12-11 지침 51·52·53): [◀ 뒤로 되돌리기]·[앞으로 되돌리기 ▶] 짝, 누르기 전 미리 보기, 알림 연월일 시분초 //  // 0.69 (2026-12-10): 고친 이력 초까지, [↶ 직전 취소], [↶ 이 고침 전으로 되돌리기](그 뒤 고침까지 한꺼번에), [↷ 다시 하기] (지침 50) / 0.68: 비밀번호 창·설정 창 [👆 지문 추가] / 0.67: 비밀번호 칸 저장·자동 채움·복사 붙여넣기 막기, 관리자 기능은 들어갈 때마다 (지침 49)
+const ICON_V='045';
+const STANDALONE=(()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}})();
+let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
+
+const REPO_DEF='ds4eqm-lgtm/pallet-box',FILE='yard.json',SECTORS=['A','B'];
+const LS='pl1_',$=s=>document.querySelector(s);
+const GH=()=>window.PL_GH||'https://api.github.com';
+const POLL=()=>window.PL_POLL_MS||(document.hidden?60000:8000);
+let FSM=null,fsMig=0,cfg={},data=null,sha='',etag='',pend=[],busy=false,st={k:'',t:'',at:0},hitKey='',curCell=null;
+function ld(k,d){try{const v=localStorage.getItem(LS+k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(t,ms){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',ms||2800)}
+function hms(t){if(!t)return '';const d=new Date(t),p=n=>String(n).padStart(2,'0'),h=d.getHours();return d.getFullYear()+'.'+p(d.getMonth()+1)+'.'+p(d.getDate())+' '+(h<12?'오전 ':'오후 ')+p(h%12||12)+'시 '+p(d.getMinutes())+'분 '+p(d.getSeconds())+'초'}
+function hm(t){if(!t)return '';const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function blank(){return {v:1,size:{A:8,B:8},cells:{},log:[]}}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+const LVN={U:'위(2단)',L:'아래(1단)'};
+function cname(c){const p=c.split('-');return p[0]+'구역 '+p[1]+'번 '+LVN[p[2]]}
+/* 0.78 생산일자 칸에 날짜 뒤 글자(괄호·기호)를 붙여도 저장. 앞 8자리가 맞는 날짜면 그 날짜로 선입선출 */
+function dk(d){const m=/^(\d{8})/.exec(String(d||''));if(!m)return '';const s=m[1],mo=+s.slice(4,6),da=+s.slice(6);return mo>=1&&mo<=12&&da>=1&&da<=31?s:''}
+function fmtS(d){d=String(d||'');const k=dk(d);return k?k.slice(2)+d.slice(8):d}
+function fmtD(d){d=String(d||'');const k=dk(d);return k?k.slice(0,4)+'.'+k.slice(4,6)+'.'+k.slice(6)+d.slice(8):d}
+function vtxt(v){return v?(v.no||'?')+(v.d?' ('+fmtD(v.d)+')':''):'비어 있음'}
+
+/* ---------- 설정: 주소 끝 #t=출입증 으로 받는다 ---------- */
+function readHash(){const h=new URLSearchParams(location.hash.slice(1)),q=new URLSearchParams(location.search);const t=h.get('t')||q.get('t'),r=h.get('r')||q.get('r');
+  if(t){cfg.tok=t.trim();if(r)cfg.repo=r.trim();sv('cfg',cfg)}}
+cfg=ld('cfg',{});readHash();if(!cfg.repo)cfg.repo=REPO_DEF;
+pend=ld('pend',[]);data=ld('cache',null);
+const OFFICIAL='https://ds4eqm-lgtm.github.io/commerce-insight/pallet/',LIVE=!!window.PL_FORCE_LIVE||location.protocol==='https:'&&location.hostname==='ds4eqm-lgtm.github.io';
+function shareUrl(){if(FSM||!cfg.tok)return LIVE?location.origin+location.pathname:OFFICIAL;return (LIVE?location.origin+location.pathname:OFFICIAL)+'#t='+encodeURIComponent(cfg.tok)+(cfg.repo!==REPO_DEF?'&r='+encodeURIComponent(cfg.repo):'')}
+
+/* ---------- 깃허브 읽기·쓰기 ---------- */
+function b64e(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+function b64d(s){const b=atob(String(s).replace(/\s/g,'')),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function gh(path,opt){opt=opt||{};const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);
+  try{return await fetch(GH()+'/repos/'+cfg.repo+path,Object.assign({},opt,{headers:Object.assign({'Authorization':'Bearer '+cfg.tok,'Accept':'application/vnd.github+json'},opt.headers||{}),signal:ac.signal,cache:'no-store'}))}
+  catch(e){throw new Error('net')}finally{clearTimeout(tm)}}
+function ghErr(r){return r.status===401?'tok':r.status===404?'repo':r.status===403||r.status===429?(r.headers.get('x-ratelimit-remaining')==='0'?'rate':'perm'):'net'}
+const MSG={tok:'출입증(토큰)이 틀렸거나 기한이 지났습니다. 관리자에게 새 주소를 받아 주세요',repo:'기록 저장소(pallet-box)를 찾지 못했습니다. 저장소를 만들었는지, 출입증을 만들 때 그 저장소를 골랐는지 확인해 주세요',
+  perm:'출입증에 쓰기 권한이 없습니다. 출입증을 만들 때 Contents(콘텐츠: 파일)를 Read and write(읽기와 쓰기)로 해 주세요',rate:'깃허브 사용 한도에 잠시 걸렸습니다. 조금 뒤 저절로 다시 맞춥니다',
+  net:'인터넷에 연결되지 않았습니다. 입력한 것은 휴대폰에 보관했다가 연결되면 저절로 올립니다',bad:'기록 파일을 읽지 못했습니다'};
+async function pull(force){
+  const r=await gh('/contents/'+FILE,{headers:etag&&!force?{'If-None-Match':etag}:{}});
+  if(r.status===304)return false;
+  if(r.status===404){const rr=await gh('');if(!rr.ok)throw new Error(ghErr(rr));if(!data||sha){data=blank()}sha='';etag='';return true}
+  if(!r.ok)throw new Error(ghErr(r));
+  const j=await r.json();let txt='';
+  if(j.content)txt=new TextDecoder().decode(b64d(j.content));
+  else{const g=await gh('/git/blobs/'+j.sha);if(!g.ok)throw new Error(ghErr(g));txt=new TextDecoder().decode(b64d((await g.json()).content))}
+  let o;try{o=JSON.parse(txt)}catch(e){throw new Error('bad')}
+  data=Object.assign(blank(),o);sha=j.sha;etag=r.headers.get('ETag')||'';sv('cache',data);return true}
+/* 바뀐 것(op)을 받은 기록에 얹는다. 같은 op가 이미 올라가 있으면 건너뛴다 */
+function applyOp(D,op){const n0=D.log.length;applyOp0(D,op);if(D.log.length>n0){const e=D.log[D.log.length-1];if(op.u)e.u=op.u;if(op.fw)e.fw=1;if(op.bid){e.bid=op.bid;e.un=op.un}}}
+function applyOp0(D,op){
+  if(op.a==='adm'){if(op.v&&(!D.adm||String(op.v.at||'')>=String(D.adm.at||'')))D.adm=op.v;return}
+  if(D.log.some(x=>x.id===op.id))return;
+  const by=op.by||'',t=op.t;
+  if(op.a==='dests'){const L=(D.dests||DESTS).slice(),i=L.indexOf(op.name);
+    let at=null;if(op.act==='add'){if(!op.name||i>=0)return;if(op.at!=null&&op.at>=0&&op.at<=L.length)L.splice(op.at,0,op.name);else L.push(op.name)}else if(op.act==='del'){if(i<0)return;at=i;L.splice(i,1)}else if(op.act==='ren'){if(i<0||!op.to||L.includes(op.to))return;L[i]=op.to}else return;
+    D.dests=L;D.log.push({id:op.id,t,by,a:'dst',act:op.act,c:'',from:op.name,to:op.to||'',at:at!=null?at:undefined,undo:op.undo||undefined});return}
+  if(op.a==='size'){const from=Object.assign({},D.size);D.size=Object.assign({},D.size,op.size);D.log.push({id:op.id,t,by,a:'set',c:'',from,to:D.size});return}
+  if(op.a==='move'){const f=D.cells[op.c]||null,g=D.cells[op.to]||null;if(!f)return;
+    D.cells[op.to]=Object.assign({},f,{t,by});if(g)D.cells[op.c]=Object.assign({},g,{t,by});else delete D.cells[op.c];
+    D.log.push({id:op.id,t,by,a:'move',c:op.c,to:op.to,from:f,swap:g});return}
+  const before=D.cells[op.c]||null;let a=op.a;
+  if(op.v){D.cells[op.c]={no:op.v.no,d:op.v.d,t,by};if(a!=='undo')a=before?'edit':'add'}else{if(!before&&a!=='undo')return;delete D.cells[op.c];if(a!=='undo')a='del'}
+  D.log.push({id:op.id,t,by,a,c:op.c,from:before,to:op.v||null,dest:op.dest||''})}
+function view(){const D=JSON.parse(JSON.stringify(data||blank()));pend.forEach(op=>applyOp(D,op));return D}
+async function sync(force,depth){if(FSM)return fsSync();if(!cfg.tok||FSM===null)return;depth=depth||0;
+  if(busy){if(force||pend.length)setTimeout(()=>sync(force),1200);return}busy=true;
+  try{
+    const changed=await pull(force||depth>0);
+    if(pend.length){
+      const D=JSON.parse(JSON.stringify(data||blank())),sent=pend.slice();sent.forEach(op=>applyOp(D,op));
+      const body={message:'팔레트 기록 '+sent.map(o=>o.a+' '+(o.c||'')).join(', ').slice(0,120)+' ('+(cfg.name||'이름 없음')+')',content:b64e(new TextEncoder().encode(JSON.stringify(D)))};if(sha)body.sha=sha;
+      const p=await gh('/contents/'+FILE,{method:'PUT',body:JSON.stringify(body),headers:{'Content-Type':'application/json'}});
+      if((p.status===409||p.status===422)&&depth<4){busy=false;etag='';return sync(true,depth+1)}
+      if(!p.ok)throw new Error(ghErr(p));
+      const pj=await p.json();sha=pj.content&&pj.content.sha||'';etag='';data=D;sv('cache',data);
+      pend=pend.filter(o=>!sent.some(s=>s.id===o.id));sv('pend',pend);render()}
+    else if(changed)render();
+    st={k:'ok',t:'',at:Date.now()};
+  }catch(e){st={k:'err',t:MSG[e.message]||MSG.net,code:e.message,at:st.at}}
+  finally{busy=false;bar()}}
+function push(op){if(!ADMLOCK.hit())return;op.id=uid();op.t=Date.now();op.by=cfg.name||'';pend.push(op);sv('pend',pend);render();sync(true)}
+function bar(){const b=$('#bar');if(FSM===null&&!data){b.className='';b.textContent='불러오는 중';return}if(!cfg.tok&&!FSM){b.className='err';b.textContent='기록을 옮기는 중';return}
+  let t;if(st.k==='err')t=(st.code==='net'?'인터넷 없음':'확인 필요')+(pend.length?' · 올릴 것 '+pend.length+'개 보관 중':'');
+  else if(st.k==='ok')t='모두 맞춤 · '+new Date(st.at).toLocaleTimeString('ko-KR')+' 확인'+(pend.length?' · 올리는 중 '+pend.length:'');
+  else t='맞추는 중';b.className=st.k==='ok'&&!pend.length?'ok':st.k==='err'?'err':'';b.textContent=t;
+  b.onclick=st.k==='err'?()=>toast(st.t,5000):null}
+
+/* ---------- 0.43 파이어베이스 저장 (출입증 필요 없음) ---------- */
+const FSDOC=['settings','palletYard'];
+function fsWait(){$('#main').innerHTML=FSM===null?'<div class="setup" style="text-align:center;padding:40px 10px;font-size:17px">배치도를 불러오는 중입니다…</div>'
+  :'<div class="setup" style="padding:24px 14px;font-size:16px;line-height:1.7"><b>배치도 기록을 새 저장소로 옮기는 중입니다.</b><br>대표님 휴대폰이나 PC에서 배치도를 한 번만 열면 저절로 옮겨지고, 그다음부터는 이 기기에서도 바로 보입니다.<br><span style="color:#777;font-size:14px">(이 화면은 그대로 두셔도 옮겨지면 저절로 바뀝니다)</span></div>'}
+function fsParse(x){try{return Object.assign(blank(),JSON.parse(x.json||'{}'))}catch(e){return null}}
+let fsUnsub=null;
+function fsListen(F,db){if(fsUnsub)return;fsUnsub=F.onSnapshot(F.doc(db,...FSDOC),sn=>{if(!sn.exists())return;const x=sn.data(),D=fsParse(x);if(!D)return;
+  fsMig=x.mig||fsMig;const was=FSM;FSM=true;data=D;sv('cache',data);st={k:'ok',t:'',at:Date.now()};if(was!==true)stripTok();if(!$('#sheet').classList.contains('on')||was!==true)render();bar()},e=>{console.error(e)})}
+function stripTok(){try{if(/[?#&]t=/.test(location.href))history.replaceState(null,'',location.pathname)}catch(e){}}
+async function fsBoot(n){n=n||0;
+  try{const {F,db}=await invDb();const ref=F.doc(db,...FSDOC);const sn=await F.getDoc(ref);
+    if(sn.exists()){const D=fsParse(sn.data());if(D){data=D;sv('cache',data)}fsMig=sn.data().mig||0;FSM=true;stripTok();st={k:'ok',t:'',at:Date.now()};render();bar();fsListen(F,db);if(pend.length)fsSync();ghMergeLoop();return}
+    if(cfg.tok){/* 처음 한 번: 깃허브 기록을 그대로 옮겨 담음 */
+      await pull(true);const G=JSON.parse(JSON.stringify(data||blank()));
+      await F.runTransaction(db,async tx=>{const s2=await tx.get(ref);if(s2.exists())return;tx.set(ref,{json:JSON.stringify(G),rev:1,mig:Date.now(),from:'github',by:cfg.name||'',at:F.serverTimestamp()})});
+      toast('배치도 기록을 새 저장소로 옮겼습니다. 이제 출입증 없이 어느 기기에서나 열립니다',5000);return fsBoot(n+1)}
+    FSM=false;render();bar();fsListen(F,db)}
+  catch(e){console.error(e);if(cfg.tok&&FSM===null){FSM=false;render();sync(true)}else{st={k:'err',t:MSG.net,code:'net',at:st.at};bar();if(FSM===null&&!data){FSM=false;render()}}
+    if(n<20)setTimeout(()=>fsBoot(n+1),Math.min(30000,3000*(n+1)))}}
+let fsBusy=false;
+async function fsSync(){if(!pend.length||fsBusy)return;fsBusy=true;const sent=pend.slice();
+  try{const {F,db}=await invDb();const ref=F.doc(db,...FSDOC);let D=null;
+    await F.runTransaction(db,async tx=>{const sn=await tx.get(ref);const x=sn.exists()?sn.data():{};D=sn.exists()?fsParse(x):blank();if(!D)throw new Error('bad');
+      sent.forEach(op=>applyOp(D,op));
+      if(D.log.length>2500){const old=D.log.splice(0,D.log.length-2000);tx.set(F.doc(db,'settings','palletLog_'+Date.now()),{json:JSON.stringify(old),n:old.length,at:F.serverTimestamp()})}
+      tx.set(ref,{json:JSON.stringify(D),rev:(x.rev||0)+1,mig:x.mig||Date.now(),from:x.from||'',by:cfg.name||'',at:F.serverTimestamp()})});
+    data=D;sv('cache',data);pend=pend.filter(o=>!sent.some(s=>s.id===o.id));sv('pend',pend);st={k:'ok',t:'',at:Date.now()};render()}
+  catch(e){console.error(e);st={k:'err',t:MSG.net,code:'net',at:st.at}}
+  finally{fsBusy=false;bar();if(pend.length&&st.k==='ok')setTimeout(fsSync,500)}}
+/* 예전 판(0.42 이하)이 깃허브에 새로 남긴 기록을 출입증 있는 기기가 합쳐 넣음 → 옮기는 사이 적은 것도 잃지 않음 */
+function logToOp(x){const o={id:x.id,t:x.t,by:x.by||''};
+  if(x.a==='move')return Object.assign(o,{a:'move',c:x.c,to:x.to});
+  if(x.a==='dst')return Object.assign(o,{a:'dests',act:x.act,name:x.from,to:x.to||undefined,at:x.at,undo:x.undo});
+  if(x.a==='set')return Object.assign(o,{a:'size',size:x.to});
+  if(x.c)return Object.assign(o,{a:x.a==='undo'?'undo':'cell',c:x.c,v:x.to||null,dest:x.dest||''});return null}
+let ghMergeOn=false;
+function ghMergeLoop(){if(ghMergeOn||!cfg.tok)return;ghMergeOn=true;const go=async()=>{try{if(FSM&&cfg.tok&&fsMig){const keep=data;await pull(true);const G=data;data=keep;sv('cache',keep);
+    const have=new Set((keep||blank()).log.map(x=>x.id).concat(pend.map(o=>o.id)));
+    const add=(G&&G.log||[]).filter(x=>x.t>fsMig&&!have.has(x.id)).map(logToOp).filter(Boolean);
+    if(add.length){pend=pend.concat(add);sv('pend',pend);fsSync()}}}catch(e){}setTimeout(go,window.PL_MERGE_MS||120000)};setTimeout(go,4000)}
+
+/* 0.48~0.53 배치도 방향: 왼쪽 A·오른쪽 B, 위에서부터 8→1, 왼쪽 주택·오른쪽 공장측 골목, 도로측은 맨 아래 */
+function yardSide(n,col,cls,txt,mid,mcls){const tot=n+2;let h=`<div class="${cls}" style="grid-row:1/span ${tot}"></div>`;
+  const seg=(a,b,t,c)=>{if(b>a)h+=`<div class="side ${c||''}" style="grid-column:${col};grid-row:${a}/${b}"><span>${t}</span></div>`};
+  if(n>=5){const r5=n-5+2;seg(1,r5,txt);seg(r5,r5+2,mid,mcls);seg(r5+2,tot+1,txt)}else seg(1,tot+1,txt);return h}
+function yardTop(n){return '<div class="yard">'+yardSide(n,1,'road','주택','주택측','sg')+yardSide(n,7,'house','공장측 골목','공장측 골목','sr')+
+  '<div></div>'+SECTORS.map(s=>`<div class="colh">${s} 구역</div>`).join('<div></div>')+'<div></div>'}
+function yardBot(){return '<div></div>'+SECTORS.map(s=>`<div class="colh">${s} 구역</div>`).join('<div></div>')+'<div></div>'+
+  '<div></div><div></div><div class="roadtop roadbot" style="grid-column:3/6">도로측</div><div></div><div></div>'}
+/* 0.58 번호 찾기: 선입선출이라 찾은 칸 중 생산일자가 가장 빠른 칸을 먼저 보여 줌 (날짜 없는 칸은 맨 뒤) */
+/* 0.64 찾은 번호 가운데 생산일자가 가장 빠른 칸 모두 (같은 날짜 여러 칸이면 다 표시) */
+function fifoSet(D,q){const S=new Set();if(!q)return S;let mn=null;const hs=Object.entries(D.cells).filter(([k,v])=>v&&String(v.no).includes(q)&&dk(v.d));
+  hs.forEach(([k,v])=>{if(!mn||dk(v.d)<mn)mn=dk(v.d)});hs.forEach(([k,v])=>{if(dk(v.d)===mn)S.add(k)});return S}
+function fifoFirst(D,q){if(!q)return null;const hs=Object.entries(D.cells).filter(([k,v])=>v&&String(v.no).includes(q));if(!hs.length)return null;
+  const key=([k,v])=>[dk(v.d)||'99999999',k.split('-')[0],String(+k.split('-')[1]).padStart(3,'0'),k.split('-')[2]==='U'?0:1].join('|');
+  hs.sort((a,b)=>key(a)<key(b)?-1:1);return hs[0][0]}
+/* 0.59 들은 말: 고칠 수 있는 칸 + [들은 말 적용] 단추. 날짜로 못 알아들어도 들은 숫자를 생산일자 칸에 넣고 빨갛게 알려 줌 */
+function showHeard(t){const h=$('#heard');if(!h)return;h.style.display='block';
+  h.innerHTML='<div style="display:flex;gap:6px;align-items:center"><span style="white-space:nowrap">들은 말:</span><input id="hTxt" autocomplete="off" style="flex:1;min-width:0;font-size:16px;padding:6px 8px" title="잘못 들은 곳은 여기서 고친 뒤 [들은 말 적용]을 누르세요"><button type="button" class="btn green" id="hGo" style="white-space:nowrap;margin:0;padding:8px 10px" title="들은 말의 첫 숫자는 팔레트 번호, 나머지는 생산일자 칸에 넣습니다">들은 말 적용</button></div><div id="hMsg" style="margin-top:6px"></div>';
+  $('#hTxt').value=t;$('#hGo').onclick=()=>applyHeard($('#hTxt').value,true)}
+function applyHeard(t,byBtn){const r=parseVoice(t,true),m=$('#hMsg'),fD=$('#fD'),fN=$('#fNo');if(!fD||!fN)return;fD.style.outline='';
+  if(r.no)fN.value=r.no;
+  if(r.d){fD.value=d6(r.d);if(m)m.textContent='번호 '+(r.no||'')+' · 생산일자 '+fmtD(r.d)+' 넣었습니다. 맞으면 [저장]을 눌러 주세요'}
+  else if(r.draw){fD.value=r.draw;fD.style.outline='3px solid #e53935';if(m)m.innerHTML='<b style="color:#c62828">생산일자 "'+esc(r.draw)+'"는 날짜로 알아듣지 못했습니다.</b> 생산일자 칸을 261118처럼 6자리로 고치거나, 위 들은 말을 고쳐 [들은 말 적용]을 눌러 주세요'}
+  else if(m)m.textContent=r.no?'번호 '+r.no+' 넣었습니다. 생산일자는 들리지 않았습니다':'숫자를 찾지 못했습니다. 다시 말하거나 손으로 넣어 주세요';
+  if(byBtn)toast('들은 말을 칸에 넣었습니다',2000)}
+/* 0.60 생산일자 짐작: 앞 두 자리를 해(26)로 보고 나머지를 월·일로 (26 1 2 → 260102, 2 6 1 1 1 2 → 261112) */
+function dateGuess(R){if(!R.length)return null;const J=R.join('');const ok=x=>{const v=normDate(x);return v&&+v.slice(0,4)>=2020&&+v.slice(0,4)<=2039?v:null};
+  if(!/^2/.test(J)||J.length<4)return null;let yl=2,y='20'+J.slice(0,2);if(/^20[1-3]\d/.test(J)&&J.length>=7){yl=4;y=J.slice(0,4)}
+  let k=0,c=0;while(k<R.length&&c+R[k].length<=yl){c+=R[k].length;k++}
+  const rt=c===yl?R.slice(k):[J.slice(yl)],rem=rt.join('');
+  if(rt.length>=2){const v=ok(y+rt[0].padStart(2,'0')+rt.slice(1).join('').padStart(2,'0'));if(v)return v}
+  if(rem.length===4)return ok(y+rem);if(rem.length===2)return ok(y+'0'+rem[0]+'0'+rem[1]);
+  if(rem.length===3)return ok(y+'0'+rem)||ok(y+rem.slice(0,2)+'0'+rem[2]);return null}
+/* ---------- 화면 ---------- */
+function render(){const m=$('#main');if(!FSM&&!(cfg.tok&&FSM===false)){if(FSM===null&&data){}else{fsWait();return}}
+  const D=view(),q=$('#q').value.trim(),fk=fifoFirst(D,q),fs=fifoSet(D,q),pk=new Set(pend.flatMap(o=>[o.c,o.to]).filter(Boolean));
+  let old=null;Object.entries(D.cells).forEach(([k,v])=>{if(dk(v.d)&&(!old||dk(v.d)<old.d))old={k,d:dk(v.d)}});
+  const n=Math.max(D.size.A||8,D.size.B||8);let h=yardTop(n);
+  for(let i=n;i>=1;i--){h+=`<div class="num nb"><span>${i}</span></div>`;
+    SECTORS.forEach((s,j)=>{if(j)h+='<div></div>';if(i>(D.size[s]||8)){h+='<div></div>';return}
+      h+='<div class="slot '+(s==='A'?'rb':'ra')+'">'+['U','L'].map(lv=>{const k=s+'-'+i+'-'+lv,v=D.cells[k];
+        const hit=q&&v&&String(v.no).includes(q);
+        return `<div class="half ${lv.toLowerCase()}${hit?' hit':''}${fs.has(k)?' old':''}${pk.has(k)?' pend':''}" data-k="${k}"${fs.has(k)?' title="찾은 번호 가운데 생산일자가 가장 빠른 팔레트입니다. 선입선출로 먼저 내보내세요. 같은 날짜가 여러 칸이면 모두 표시되니 편한 칸에서 빼세요"':''}><span class="lv">${lv==='U'?'위':'아래'}</span>${fs.has(k)?'<span class="oldtag">가장 오래됨</span>':''}`+
+          (v?`<div class="rt"><div class="no">${esc(v.no)}</div><div class="dt">${esc(fmtS(v.d))}</div></div>`:'<div class="em">빈칸</div>')+'</div>'}).join('')+'</div>'});h+=`<div class="num na"><span>${i}</span></div>`}
+  h+=yardBot()+'</div><div class="foot"><button class="btn" id="bUndoLast" style="background:#b3541e;color:#fff" data-tip="[◀ 뒤로 되돌리기] 바로 전에 누군가 넣거나 고치거나 옮기거나 뺀 것 하나를 뒤로 되돌립니다. 누르기 전에 무엇을 언제(연월일 시분초) 고친 것인지 보여 줍니다. 되돌린 것도 이력에 남고 [앞으로 되돌리기 ▶]로 다시 살립니다.">◀ 뒤로 되돌리기</button><button class="btn" id="bFwd" style="background:#2e7d32;color:#fff" data-tip="[앞으로 되돌리기 ▶] 뒤로 되돌린 것을 다시 살립니다. 누르기 전에 처음 고친 시각과 뒤로 되돌린 시각(연월일 시분초)을 보여 줍니다.">앞으로 되돌리기 ▶</button><button class="btn gray" id="bHist" data-tip="누가·언제(초까지)·어느 칸을 넣고 고치고 옮기고 뺐는지, 바뀌기 전 → 바뀐 뒤를 모두 봅니다. 줄마다 [이것만 되돌리기], [↶ 이 고침 전으로 되돌리기](그 뒤 고침까지 한꺼번에)가 있습니다.">📜 고친 이력</button><button class="btn gray" id="bShare">주소 나눠 주기</button><button class="btn gray" id="bSet">설정</button></div>'+
+   `<div class="note">칸을 누르면 번호와 생산일자를 넣거나 고치거나 뺄 수 있습니다. 위 칸이 2단(위에 올린 팔레트), 아래 칸이 1단(바닥 팔레트)입니다.<br>번호 찾기: 위 칸에 번호를 넣으면 그 번호가 든 칸은 초록 테두리, 그 가운데 생산일자가 가장 빠른 칸은 밤색 테두리와 [가장 오래됨]으로 표시합니다(선입선출). 같은 날짜가 여러 칸이면 모두 표시되니 편한 칸에서 빼세요.<br>말로 기록: [🎤 말로 기록]을 누르고 "A 1번 위 1699 261011"처럼 말하면 해당 칸이 채워진 채로 열립니다. 빼낼 때는 "A 1번 위 삭제".<br>기록한 사람: ${esc(cfg.name||'아직 이름 없음')} · Ver ${VER}</div>`;
+  m.innerHTML=h;fitNos();
+  m.querySelectorAll('.half').forEach(e=>e.onclick=()=>{if(plPend&&!view().cells[e.dataset.k])openCell(e.dataset.k,{no:plPend.no,d:plPend.d});else openCell(e.dataset.k)});
+  $('#bHist').onclick=()=>openHist();$('#bUndoLast').onclick=()=>undoLast();$('#bFwd').onclick=()=>redoLast();{const pk=peekTxt();$('#bUndoLast').disabled=!pk.b;$('#bFwd').disabled=!pk.f;$('#bUndoLast').title=pk.b?'누르면 되돌아감: '+pk.b:'';$('#bFwd').title=pk.f?'누르면 다시 살아남: '+pk.f:''}$('#bShare').onclick=openShare;$('#bSet').onclick=openSet;
+  const f=(fk&&m.querySelector('.half[data-k="'+fk+'"]'))||m.querySelector('.half.hit');if(f&&render.scroll){f.scrollIntoView({block:'center',behavior:'smooth'});render.scroll=false;
+    if(fk){const v=D.cells[fk],nh=m.querySelectorAll('.half.hit').length;toast(fs.size>1?'가장 오래됨 '+fs.size+'칸 (생산일자 '+fmtD(v.d)+'): 밤색 테두리 중 편한 칸에서 빼세요 · 찾은 칸 모두 '+nh+'칸':'가장 오래됨: '+cname(fk)+' '+esc(v.no)+(v.d?' ('+fmtD(v.d)+')':'')+(nh>1?' · 찾은 칸 모두 '+nh+'칸':''),6000)}}
+  else if(render.scroll&&q&&!fk){render.scroll=false;toast('"'+esc(q)+'" 번호가 들어 있는 칸이 없습니다',3000)}
+  bar()}
+function fitNos(R){R=R||'#main';document.querySelectorAll(R+' .rt').forEach(rt=>{const hf=rt.parentElement,no=rt.querySelector('.no'),dt=rt.querySelector('.dt');const W=hf.clientWidth-5,H=hf.clientHeight-42;let f=60;const set=()=>{no.style.fontSize=f+'px';if(dt)dt.style.fontSize=(f*0.5)+'px'};set();
+  while(f>12&&(rt.offsetWidth>W||rt.offsetHeight>H)){f--;set()}});
+  /* 0.42 빈칸 글자도 칸에 들어가는 만큼 크게 */
+  document.querySelectorAll(R+' .slot.ra .half .em,'+R+' .slot.rb .half .em').forEach(em=>{const hf=em.parentElement;const W=hf.clientWidth-8,H=hf.clientHeight-50;let f=30;em.style.fontSize=f+'px';while(f>12&&(em.offsetWidth>W||em.offsetHeight>H)){f--;em.style.fontSize=f+'px'}})}
+window.addEventListener('resize',()=>{clearTimeout(fitNos.t);fitNos.t=setTimeout(()=>{fitNos();if($('#sheet').classList.contains('on'))fitNos('#sbox')},150)});
+function openS(html,fn){sDirty=false;$('#sbox').innerHTML=html;$('#sheet').classList.add('on');fn&&fn()}
+function closeS(){stopRec();$('#sheet').classList.remove('on');curCell=null}
+/* 0.16: 바깥(어두운 곳)을 눌러도 고치던 중이면 닫지 않는다. 자판이 떠 있을 때 바깥을 눌러 자판만 내리려다 창이 닫히던 문제 */
+let sDirty=false;$('#sbox').addEventListener('input',()=>{sDirty=true});
+$('#sheet').onclick=e=>{if(e.target.id!=='sheet')return;const a=document.activeElement;
+  if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&$('#sbox').contains(a)){a.blur();return}
+  if(sDirty){toast('고치던 중입니다. [저장] 또는 [닫기]를 눌러 주세요');return}closeS()};
+/* 0.69 지침 50: 되돌려진 고침 (u = 한 줄 되돌림, undo = 보낼 곳 되돌림) */
+function undoneSet(D){const S=new Set();for(let i=D.log.length-1;i>=0;i--){const y=D.log[i];if(S.has(y.id))continue;if(y.u)S.add(y.u);if(y.undo)S.add(y.undo)}return S}
+function histRows(list,withUndo){if(!list.length)return '<div class="hi w">아직 기록이 없습니다</div>';const U=undoneSet(view());
+  return list.slice().reverse().map(x=>{const nm=x.fw?'앞으로':(x.u?'뒤로':({dst:'보낼 곳',add:'넣음',edit:'고침',del:x.dest?'이동':'뺌',move:'옮김',undo:'뒤로',set:'설정'}[x.a]||x.a));
+    let body;if(x.a==='move')body=`${esc(cname(x.c))} → ${esc(cname(x.to))} : ${esc(vtxt(x.from))}${x.swap?' (서로 바꿈: '+esc(vtxt(x.swap))+')':''}`;
+    else if(x.a==='set')body='칸 수 '+SECTORS.map(s=>s+' '+(x.from&&x.from[s])+'→'+(x.to&&x.to[s])).join(', ');
+    else if(x.a==='dst')body=x.act==='add'?(x.undo?'보낼 곳 되살림: <b>':'보낼 곳 더함: <b>')+esc(x.from)+'</b>':x.act==='del'?'보낼 곳 지움: <b>'+esc(x.from)+'</b>':'보낼 곳 이름 고침: '+esc(x.from)+' → <b>'+esc(x.to)+'</b>';
+    else if(x.a==='del'&&x.dest)body=(withUndo==='all'?'<b>'+esc(cname(x.c))+'</b> ':'')+esc(vtxt(x.from))+' → <b>'+esc(x.dest)+'</b>(으)로 이동';
+    else body=(withUndo==='all'?'<b>'+esc(cname(x.c))+'</b> ':'')+esc(vtxt(x.from))+' → <b>'+esc(vtxt(x.to))+'</b>';
+    const off=U.has(x.id),und=!!(x.u||x.undo);let u='';
+    if(withUndo&&!off){if(!und&&x.a!=='move'&&x.a!=='set'&&x.a!=='dst')u=`<button data-u="${esc(x.id)}">이것만 되돌리기</button>`;
+      if(!und&&withUndo==='all')u+=` <button data-tp="${esc(x.id)}" style="background:#b3541e;color:#fff">↶ 이 고침 전으로 되돌리기</button>`;
+      if(und&&!x.fw)u+=`<button data-re="${esc(x.id)}" style="background:#2e7d32;color:#fff">이것 앞으로 되돌리기 ▶</button>`}
+    return `<div class="hi"${off?' style="opacity:.55"':''}><span class="tag t-${x.a}">${nm}</span>${body}${off?' <span class="w">(되돌려짐)</span>':''}${x.bid?' <span class="w">('+esc(x.un||'')+' 전으로 한꺼번에)</span>':''}<br><span class="w">${hms(x.t)} · ${esc(x.by||'이름 없음')}</span>${u}</div>`}).join('')}
+/* 한 기록의 반대 op */
+function invOp(x){const b={u:x.id};
+  if(x.a==='move')return Object.assign({a:'move',c:x.to,to:x.c},b);
+  if(x.a==='set')return Object.assign({a:'size',size:Object.assign({},x.from)},b);
+  if(x.a==='dst'){if(x.act==='add')return Object.assign({a:'dests',act:'del',name:x.from},b);if(x.act==='del')return Object.assign({a:'dests',act:'add',name:x.from,at:x.at},b);if(x.act==='ren')return Object.assign({a:'dests',act:'ren',name:x.to,to:x.from},b);return null}
+  if(x.c)return Object.assign({a:'undo',c:x.c,v:x.from?{no:x.from.no,d:x.from.d}:null},b);return null}
+function xtxt(x){return x.a==='move'?cname(x.c)+' → '+cname(x.to)+' 옮김':x.a==='set'?'칸 수 바꿈':x.a==='dst'?'보낼 곳 '+(x.act==='add'?'더함 ':x.act==='del'?'지움 ':'이름 고침 ')+x.from:cname(x.c)+' '+vtxt(x.from)+' → '+vtxt(x.to)}
+/* 0.72 지침 51·52·53: [◀ 뒤로 되돌리기]·[앞으로 되돌리기 ▶] 짝, 누르기 전 미리 보기, 알림 연월일 시분초 */
+function backNext(D){D=D||view();const U=undoneSet(D);return D.log.slice().reverse().find(x=>!x.u&&!x.undo&&!U.has(x.id))||null}
+function fwdNext(D){D=D||view();const U=undoneSet(D);for(let i=D.log.length-1;i>=0;i--){const x=D.log[i];if(U.has(x.id)||x.fw)continue;return (x.u||x.undo)?x:null}return null}
+function origOf(D,x){const t=x.u||x.undo;return D.log.find(y=>y.id===t)||null}
+function grpOf(D,x){const U=undoneSet(D);return x.bid?D.log.filter(y=>y.bid===x.bid&&!U.has(y.id)):[x]}
+function peekTxt(){const D=view(),b=backNext(D),f=fwdNext(D);let bt='',ft='';
+  if(b){const g=grpOf(D,b);bt='「'+(b.bid?'한꺼번에 되돌림 '+g.length+'곳 ('+(b.un||'')+' 전으로)':xtxt(b))+'」 ('+(b.by||'')+' · 고친 시각 '+hms(b.t)+')'}
+  if(f){const o=origOf(D,f),g=grpOf(D,f);ft='「'+(f.bid?g.length+'곳 ('+(f.un||'')+' 전으로 되돌렸던 것)':(o?xtxt(o):xtxt(f)))+'」 (처음 고친 시각 '+(o?hms(o.t):'모름')+', 뒤로 되돌린 시각 '+hms(f.t)+')'}
+  return {b:bt,f:ft}}
+function peekHtml(){const p=peekTxt();return '<div class="note" style="margin:4px 0">◀ 뒤로 되돌리기를 누르면: '+(p.b?'<b>'+esc(p.b)+'</b> → 이것이 되돌아갑니다':'되돌릴 것 없음')+'<br>앞으로 되돌리기 ▶를 누르면: '+(p.f?'<b>'+esc(p.f)+'</b> → 이것이 다시 살아납니다':'앞으로 돌릴 것 없음')+'</div>'}
+function undoLast(){const D=view(),x=backNext(D);
+  if(!x){toast('뒤로 되돌릴 고침이 없습니다');return}const g=grpOf(D,x);
+  if(!confirm('뒤로 되돌릴까요? 아래 고침이 되돌아갑니다.\n\n'+(x.bid?'한꺼번에 되돌림 '+g.length+'곳 ('+(x.un||'')+' 전으로)':xtxt(x))+'\n'+(x.by||'')+' · 고친 시각 '+hms(x.t)+'\n\n되돌린 것도 이력에 남고 [앞으로 되돌리기 ▶]로 다시 살릴 수 있습니다'))return;
+  if(!confirmName())return;let n=0;g.slice().reverse().forEach(y=>{const op=invOp(y);if(op){push(op);n++}});toast('◀ 뒤로 되돌렸습니다: '+(g.length>1?n+'곳':xtxt(x))+' · 그 기록을 고친 시각 '+hms(x.t),12000)}
+function redoLast(){const D=view(),f=fwdNext(D);if(!f){toast('앞으로 되돌릴 것이 없습니다');return}redoOne(f)}
+function redoOne(f){const D=view(),o=origOf(D,f),g=grpOf(D,f),w=f.bid?g.length+'곳 ('+(f.un||'')+' 전으로 되돌렸던 것)':(o?xtxt(o):xtxt(f)),T0=o?hms(o.t):'모름',T1=hms(f.t);
+  if(!confirm('앞으로 되돌릴까요? 아래 것이 다시 살아납니다.\n\n'+w+'\n처음 고친 시각 '+T0+'\n뒤로 되돌린 시각 '+T1))return;if(!confirmName())return;
+  let n=0;g.slice().reverse().forEach(y=>{const op=invOp(y);if(op){op.fw=1;delete op.bid;push(op);n++}});
+  toast('앞으로 되돌렸습니다 ▶ '+w+' · 처음 고친 시각 '+T0+' · 뒤로 되돌린 시각 '+T1,12000)}
+/* ↶ 이 고침 전으로: 그 뒤 고침을 최근 것부터 하나씩 반대로 (서로 되돌린 짝은 건너뜀) */
+function toPoint(id){const D=view(),i=D.log.findIndex(x=>x.id===id);if(i<0)return;const x0=D.log[i],R=D.log.slice(i);
+  const ids=new Set(R.map(x=>x.id)),pair=new Set();R.forEach(y=>{const t=y.u||y.undo;if(t&&ids.has(t)){pair.add(t);pair.add(y.id)}});
+  const L=R.filter(x=>!pair.has(x.id));if(!L.length){toast('그 뒤로 바뀐 것이 없습니다');return}
+  if(!confirm(hms(x0.t)+' · '+(x0.by||'')+'\n「'+xtxt(x0)+'」\n\n이 고침 전 모습으로 되돌립니다.\n그 뒤에 고친 '+L.length+'가지가 함께 되돌아갑니다.\n되돌린 것도 이력에 남고 [앞으로 되돌리기 ▶]로 다시 살릴 수 있습니다.'))return;
+  if(!confirmName())return;const bid='b'+uid(),un=hms(x0.t);let n=0;
+  L.slice().reverse().forEach(x=>{const op=invOp(x);if(op){delete op.u;op.bid=bid;op.un=un;if(x.u||x.undo)op.u=x.id;push(op);n++}});
+  toast(n+'가지를 '+un+' 전으로 되돌렸습니다 (그 고침을 한 시각 '+un+')',12000);closeS()}
+function bindUndo(){$('#sbox').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const D=view(),x=D.log.find(l=>l.id===b.dataset.u);if(!x)return;
+  if(!confirmName())return;push({a:'undo',c:x.c,v:x.from?{no:x.from.no,d:x.from.d}:null,u:x.id});toast(cname(x.c)+'을(를) '+vtxt(x.from)+'(으)로 되돌렸습니다');closeS()});
+  $('#sbox').querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>toPoint(b.dataset.tp));
+  $('#sbox').querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>{const D=view(),y=D.log.find(l=>l.id===b.dataset.re);if(!y)return;
+    closeS();redoOne(y)})}
+function confirmName(){if(cfg.name)return true;const n=(prompt('기록에 남길 이름을 넣어 주세요 (예: 지게차 김기사)')||'').trim();if(!n)return false;cfg.name=n;sv('cfg',cfg);return true}
+
+function openCell(k,pre){const D=view(),v=D.cells[k],p=pre||{};curCell=k;
+  const hist=D.log.filter(x=>x.c===k||x.to===k);
+  openS(`<h3>${esc(cname(k))}</h3>
+   <div class="row2"><div><label>팔레트 번호 <span class="nhint">(숫자·글자·괄호·기호 모두 됨)</span></label><input id="fNo" inputmode="text" autocomplete="off" autocapitalize="off" value="${esc(p.no!=null?p.no:v?v.no:'')}" placeholder="예) 1627 (69박스)"></div>
+   <div><label>생산일자 (6자리, 뒤에 글자·기호도 됨)</label><input id="fD" inputmode="text" autocomplete="off" autocapitalize="off" maxlength="60" value="${esc(d6(p.d!=null?p.d:v?v.d:''))}" placeholder="261011"></div></div>
+   <button class="btn mic" id="cMic" type="button" style="width:100%;margin-top:10px">🎤 말로 넣기 (예: 1699 261011)</button><div id="heard"></div>
+   <label>기록할 이름 (한 번만 넣으면 기억합니다)</label><input id="fBy" autocomplete="off" value="${esc(cfg.name||'')}" placeholder="예) 김기사" style="font-size:17px">
+   <div class="acts"><button class="btn green wide" id="cSave">${v?'고쳐서 저장':'넣고 저장'}</button>
+   ${v?'<button class="btn red" id="cDel">이동 (어디로)</button><button class="btn org" id="cMove">야적장 안 다른 칸으로</button>':''}
+   <button class="btn gray wide" id="cClose">닫기</button></div>
+   ${p.del&&v?'<div style="color:var(--red);font-weight:700;margin-top:8px">말로 "삭제"를 들었습니다. 맞으면 [이동]을 눌러 주세요</div>':''}
+   <div class="hist"><h4>이 칸의 이력 (${hist.length}건)</h4>${histRows(hist,'cell')}</div>`,()=>{
+    noHold($('#fNo'));
+    $('#cClose').onclick=closeS;$('#cMic').onclick=()=>listen(t=>{showHeard(t);applyHeard(t)},$('#cMic'));
+    $('#cSave').onclick=()=>{if(!takeName())return;const no=$('#fNo').value.trim(),d=normDateX($('#fD').value);
+      if(!no&&!d){if(v){push({a:'del',c:k,v:null});toast(cname(k)+' 빈칸으로 저장했습니다')}else toast(cname(k)+' 빈칸 그대로 두었습니다');closeS();return}
+      if(v&&v.no===no&&(v.d||'')===d){closeS();return}
+      push({a:'set',c:k,v:{no,d}});toast(cname(k)+(no?' 저장했습니다':' 번호 없이 생산일자만 저장했습니다'));if(plPend&&!v)plDone();closeS()};
+    if(v){$('#cDel').onclick=()=>{if(!takeName())return;pickOut(k)};
+      $('#cMove').onclick=()=>pickMove(k)}
+    bindUndo();
+    if(!pre&&!v)setTimeout(()=>$('#fNo').focus(),80)})}
+/* 0.40 번호 칸 5초 누르기 → 글자 자판 (벽지 등) */
+function noHold(el){if(!el)return;let tm=null,sx=0,sy=0;
+  const go=()=>{el.setAttribute('inputmode','text');el.placeholder='예) 벽지, LG벽지 1234';el.classList.add('txt');try{navigator.vibrate&&navigator.vibrate(40)}catch(x){}
+    toast('글자 자판으로 바꿨습니다. 벽지처럼 글자도 넣을 수 있습니다',3500);el.blur();setTimeout(()=>el.focus(),120)};
+  const start=(x,y)=>{if(el.getAttribute('inputmode')==='text')return;sx=x;sy=y;clearTimeout(tm);el.classList.add('hold');tm=setTimeout(()=>{el.classList.remove('hold');go()},5000)};
+  const stop=()=>{clearTimeout(tm);el.classList.remove('hold')};
+  el.addEventListener('touchstart',e=>{const t=e.touches[0];start(t.clientX,t.clientY)},{passive:true});
+  el.addEventListener('touchmove',e=>{const t=e.touches[0];if(Math.hypot(t.clientX-sx,t.clientY-sy)>12)stop()},{passive:true});
+  el.addEventListener('touchend',stop);
+  el.addEventListener('mousedown',e=>start(e.clientX,e.clientY));el.addEventListener('mouseup',stop);el.addEventListener('mouseleave',stop)}
+function takeName(){const n=$('#fBy')&&$('#fBy').value.trim();if(!n){toast('기록할 이름을 넣어 주세요');$('#fBy').focus();return false}if(n!==cfg.name){cfg.name=n;sv('cfg',cfg)}return true}
+/* 0.56 생산일자는 6자리로 보이고 넣음 (저장은 예전처럼 20을 붙인 8자리라 기존 기록 그대로) */
+function d6(x){x=String(x==null?'':x);return /^20\d{6}/.test(x)&&dk(x)?x.slice(2):x}
+/* 0.78 날짜만 있으면 예전처럼 8자리, 날짜 뒤에 글자·괄호·기호가 있으면 날짜(8자리)+그 글자, 날짜가 아니면 쓴 그대로 */
+function normDateX(raw){const t=String(raw||'').trim();if(!t)return '';const n=normDate(t);if(/^[\d\s.\-\/]+$/.test(t)&&n)return n;
+  const m=/^(\d{8}|\d{6})(?!\d)(.*)$/.exec(t);if(m){const n2=normDate(m[1]);if(n2)return n2+m[2]}return t}
+function normDate(s){s=String(s||'').replace(/\D/g,'');if(!s)return '';if(s.length===6)s='20'+s;
+  if(!/^\d{8}$/.test(s))return null;const m=+s.slice(4,6),d=+s.slice(6);if(m<1||m>12||d<1||d>31)return null;return s}
+const DESTS=['2층창고','3층창고','매장','10번창고','40번창고','서두','가격표'];
+function dstLast(D){const L=D.log.filter(x=>x.a==='dst'),done=new Set(L.filter(x=>x.undo).map(x=>x.undo));for(let i=L.length-1;i>=0;i--){const x=L[i];if(x.undo||done.has(x.id))continue;if(x.act==='del'&&(D.dests||DESTS).includes(x.from))continue;return x}return null}
+function pickOut(k){const D=view(),v=D.cells[k];if(!v){closeS();return}
+  openS(`<h3>${esc(cname(k))} 이동</h3><div class="note">팔레트 <b>${esc(vtxt(v))}</b>을(를) 어디로 보내나요? 누르면 칸이 비고, 새로고침 재고관리의 그 분류에 상품으로 들어갑니다. 모두 이력에 남습니다.</div>
+   <div class="dests">${(D.dests||DESTS).map(d=>`<button class="btn dst" data-d="${esc(d)}"><span>야적장 → ${esc(d)}</span></button>`).join('')}<button class="btn dadd" id="oAdd">+ 이동 추가</button></div>
+   <div id="oAddRow" class="row2" style="grid-template-columns:1fr auto;display:none;margin-top:8px"><input id="oAddIn" autocomplete="off" placeholder="새로 더할 곳 (예: 41번매장)" style="font-size:16px"><button class="btn green" id="oAddGo">더하기</button></div>
+   <div class="note" style="margin-top:6px">보낼 곳 단추를 <b>5초</b> 동안 누르고 있으면 이름을 고치거나 지울 수 있습니다.</div>
+   ${(()=>{const g=dstLast(D);if(!g)return '';const w=g.act==='del'?'지운 '+esc(g.from)+' 다시 살리기':g.act==='ren'?esc(g.to)+' → '+esc(g.from)+' 이름 되돌리기':'더한 '+esc(g.from)+' 빼기';return `<button class="btn org" id="oUndo" style="width:100%;margin-top:8px">↶ 되돌리기: ${w}</button>`})()}
+   <div id="oEditBox" class="ebox" style="display:none"><div class="ebt">보낼 곳 고치기: <b id="oEName"></b></div><input id="oEIn" autocomplete="off" style="font-size:16px;width:100%"><div class="row3"><button class="btn dst" id="oERen">이름 고치기</button><button class="btn red" id="oEDel">지우기</button><button class="btn gray" id="oEX">취소</button></div></div>
+   <label>다른 곳 (직접 쓰기)</label><div class="row2" style="grid-template-columns:1fr auto"><input id="oTo" autocomplete="off" placeholder="예) 41번매장" style="font-size:16px"><button class="btn dst" id="oGo">보내기</button></div>
+   <button class="btn org" id="oEdit" style="width:100%;margin-top:14px">⚠ 보낼 곳 목록 고치기 (관리자 · 더하기·지우기·이름 바꾸기)</button>
+   <button class="btn gray" id="oWrong" style="width:100%;margin-top:14px">보낸 곳 없이 지우기 (잘못 넣은 번호)</button>
+   <button class="btn gray" id="oBack" style="width:100%;margin-top:8px">취소</button>`,()=>{
+    const go=d=>{d=(d||'').trim();push({a:'del',c:k,v:null,dest:d});if(d)invSend(v,d,cname(k));else toast(cname(k)+' 비웠습니다');closeS()};
+    const dop=(o,msg)=>{push(Object.assign({a:'dests'},o));toast(msg,3500);pickOut(k)};
+    $('#sbox').querySelectorAll('[data-d]').forEach(b=>{let tm=null,held=false,t0=0;
+      const start=e=>{held=false;t0=Date.now();b.classList.add('hold');tm=setTimeout(()=>{held=true;b.classList.remove('hold');try{navigator.vibrate&&navigator.vibrate(40)}catch(x){}
+        const n=b.dataset.d;$('#oEName').textContent=n;$('#oEIn').value=n;$('#oEditBox').style.display='block';$('#oEditBox').dataset.n=n;$('#oEditBox').scrollIntoView({block:'nearest'})},5000)};
+      const stop=()=>{clearTimeout(tm);b.classList.remove('hold')};
+      b.addEventListener('pointerdown',start);['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));
+      b.addEventListener('contextmenu',e=>e.preventDefault());
+      b.onclick=()=>{const lp=held||(t0&&Date.now()-t0>700);held=false;t0=0;if(lp)return;go(b.dataset.d)}});
+    $('#oEX').onclick=()=>{$('#oEditBox').style.display='none'};
+    $('#oEDel').onclick=()=>{const n=$('#oEditBox').dataset.n;dop({act:'del',name:n},n+' 을(를) 목록에서 지웠습니다. [↶ 되돌리기]로 살릴 수 있습니다')};
+    $('#oERen').onclick=()=>{const n=$('#oEditBox').dataset.n,nw=$('#oEIn').value.trim(),L=view().dests||DESTS;if(!nw||nw===n){toast('바꿀 이름을 써 주세요');$('#oEIn').focus();return}if(L.includes(nw)){toast('이미 있는 이름입니다');return}dop({act:'ren',name:n,to:nw},n+' → '+nw+' 이름을 고쳤습니다')};
+    if($('#oUndo'))$('#oUndo').onclick=()=>{const g=dstLast(view());if(!g)return;
+      if(g.act==='del')dop({act:'add',name:g.from,at:g.at,undo:g.id},g.from+' 을(를) 되살렸습니다');
+      else if(g.act==='ren')dop({act:'ren',name:g.to,to:g.from,undo:g.id},g.to+' → '+g.from+' 이름을 되돌렸습니다');
+      else dop({act:'del',name:g.from,undo:g.id},g.from+' 을(를) 뺐습니다')};
+    $('#oAdd').onclick=()=>{$('#oAddRow').style.display='grid';$('#oAddIn').focus()};
+    $('#oAddGo').onclick=()=>{const d=$('#oAddIn').value.trim(),L=view().dests||DESTS;if(!d){toast('더할 곳 이름을 써 주세요');$('#oAddIn').focus();return}if(L.includes(d)){toast('이미 있는 이름입니다');return}dop({act:'add',name:d},d+' 을(를) 더했습니다')};
+
+    $('#oGo').onclick=()=>{const d=$('#oTo').value.trim();if(!d){toast('보낼 곳을 써 주세요');$('#oTo').focus();return}go(d)};
+    $('#oWrong').onclick=()=>go('');$('#oBack').onclick=()=>openCell(k);$('#oEdit').onclick=async()=>{if(await ADMLOCK.need('보낼 곳 목록 고치기'))pickDests(k)}})}
+function pickDests(k){const D=view(),L=D.dests||DESTS,hist=D.log.filter(x=>x.a==='dst');
+  openS(`<h3>보낼 곳 목록 고치기</h3><div class="note">이름을 바꾸고 [고치기], 필요 없으면 [지우기]를 누르세요. 바꾼 것은 모두 이력에 남습니다.</div>
+   ${L.map((d,i)=>`<div class="row2" style="grid-template-columns:1fr auto auto;margin-top:8px"><input data-i="${i}" value="${esc(d)}" autocomplete="off" style="font-size:16px"><button class="btn dst" data-r="${i}">고치기</button><button class="btn red" data-x="${i}">지우기</button></div>`).join('')}
+   <label style="margin-top:14px">새로 더할 곳</label><div class="row2" style="grid-template-columns:1fr auto"><input id="nD" autocomplete="off" placeholder="예) 40번 창고" style="font-size:16px"><button class="btn green" id="nAdd">더하기</button></div>
+   <button class="btn gray" id="dBack" style="width:100%;margin-top:14px">다 고쳤습니다 (돌아가기)</button>
+   <div class="hist"><h4>보낼 곳 고친 이력 (${hist.length}건)</h4>${histRows(hist,'')}</div>`,()=>{
+    const op=(o,msg)=>{if(!cfg.name&&!confirmName())return;push(Object.assign({a:'dests'},o));toast(msg);pickDests(k)};
+    $('#sbox').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const i=+b.dataset.r,old=L[i],nw=$('#sbox').querySelector('[data-i="'+i+'"]').value.trim();
+      if(!nw||nw===old){toast('바꿀 이름을 써 주세요');return}if(L.includes(nw)){toast('이미 있는 이름입니다');return}op({act:'ren',name:old,to:nw},old+' → '+nw+' 이름을 고쳤습니다')});
+    $('#sbox').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const d=L[+b.dataset.x];op({act:'del',name:d},d+' 을(를) 목록에서 지웠습니다')});
+    $('#nAdd').onclick=()=>{const d=$('#nD').value.trim();if(!d){toast('더할 곳 이름을 써 주세요');$('#nD').focus();return}if(L.includes(d)){toast('이미 있는 이름입니다');return}op({act:'add',name:d},d+' 을(를) 더했습니다')};
+    $('#dBack').onclick=()=>pickOut(k)})}
+/* 0.37 새로고침 재고관리로 보내기: 같은 이름(팔레트 번호 + 생산일 6자리)·단위 "팔레트"가 있으면 1 더하고, 없으면 새 상품 */
+let invFs=null;
+function invDb(){if(!invFs)invFs=Promise.all([import('https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js')]).then(([A,F])=>{
+  const app=A.initializeApp({
+  apiKey: "AIzaSyCNpACKBrRc4e0aZcy4yindQPIHSMcOp50",
+  authDomain: "serogochim-inventory.firebaseapp.com",
+  projectId: "serogochim-inventory",
+  storageBucket: "serogochim-inventory.firebasestorage.app",
+  messagingSenderId: "881089077673",
+  appId: "1:881089077673:web:9981db337464535f1ee4b8"
+},'serogochim');return {F,db:F.getFirestore(app)}});return invFs}
+const invNorm=t=>String(t||'').replace(/\s+/g,'');
+function invName(v){return (v.no||'').trim()+(v.d?' '+String(v.d).slice(2):'')}
+async function invSend(v,dest,from){const nm=invName(v);
+  try{const {F,db}=await invDb();const cs=await F.getDocs(F.collection(db,'categories'));
+    let cat=cs.docs.find(x=>invNorm(x.data().name)===invNorm(dest)),cid=cat&&cat.id,cnm=cat?cat.data().name:dest;
+    if(!cid){const r=await F.addDoc(F.collection(db,'categories'),{name:dest,order:cs.size,createdAt:F.serverTimestamp()});cid=r.id;
+      await F.addDoc(F.collection(db,'logs'),{message:'[분류 추가] "'+dest+'" (야적장에서 보내며 만듦)',author:cfg.name||'이름없음',createdAt:F.serverTimestamp()})}
+    const is=await F.getDocs(F.query(F.collection(db,'items'),F.where('categoryId','==',cid)));
+    const same=is.docs.find(x=>{const d=x.data();return invNorm(d.name)===invNorm(nm)&&d.unit==='팔레트'});
+    if(same)await F.updateDoc(same.ref,{qty:(Number(same.data().qty)||0)+1});
+    else await F.addDoc(F.collection(db,'items'),{categoryId:cid,name:nm,unit:'팔레트',qty:1,price:0,location:'야적장 '+from+'에서',createdAt:F.serverTimestamp()});
+    await F.addDoc(F.collection(db,'logs'),{message:'[야적장 → '+cnm+'] "'+nm+'" 1팔레트 (야적장 '+from+'에서)',author:cfg.name||'이름없음',createdAt:F.serverTimestamp()});
+    toast(from+' → '+cnm+' 이동했습니다 (재고관리에 들어감)')}
+  catch(e){console.error(e);toast(from+' → '+dest+' 이동은 기록했지만 재고관리에 넣지 못했습니다. 재고관리에서 직접 넣어 주세요',6000)}}
+/* 0.37 재고관리에서 야적장으로 보낸 상품: 빈 칸을 누르면 번호·생산일이 들어간 채로 열림 */
+let plPend=null;
+window.plPlace=function(p){plPend={no:String(p&&p.no||''),d:String(p&&p.d||'')};let b=document.getElementById('plBan');
+  if(!b){b=document.createElement('div');b.id='plBan';document.body.insertBefore(b,document.body.firstChild)}
+  b.innerHTML='📦 <b>'+esc(plPend.no+(plPend.d?' ('+fmtD(plPend.d)+')':''))+'</b> 넣을 빈 칸을 누르세요 <button type="button" id="plBanX">취소</button>';b.style.display='flex';
+  document.getElementById('plBanX').onclick=()=>{plPend=null;b.style.display='none'};return true};
+function plDone(){plPend=null;const b=document.getElementById('plBan');if(b)b.style.display='none';try{if(window.parent!==window&&parent.serogochimNext)parent.serogochimNext()}catch(e){}}
+function yardSame(D,k){let old=null;Object.entries(D.cells).forEach(([kk,v])=>{if(dk(v.d)&&(!old||dk(v.d)<old.d))old={k:kk,d:dk(v.d)}});
+  const n=Math.max(D.size.A||8,D.size.B||8);let h=yardTop(n);
+  for(let i=n;i>=1;i--){h+=`<div class="num nb"><span>${i}</span></div>`;
+    SECTORS.forEach((s,j)=>{if(j)h+='<div></div>';if(i>(D.size[s]||8)){h+='<div></div>';return}
+      h+='<div class="slot '+(s==='A'?'rb':'ra')+'">'+['U','L'].map(lv=>{const kk=s+'-'+i+'-'+lv,v=D.cells[kk];
+        return `<div class="half ${lv.toLowerCase()}" data-m="${kk}" style="${kk===k?'outline:4px solid #e53935;outline-offset:-4px':''}"><span class="lv">${lv==='U'?'위':'아래'}</span>`+
+          (v?`<div class="rt"><div class="no">${esc(v.no)}</div><div class="dt">${esc(fmtS(v.d))}</div></div>`:'<div class="em">빈칸</div>')+'</div>'}).join('')+'</div>'});h+=`<div class="num na"><span>${i}</span></div>`}
+  return h+yardBot()+'</div>'}
+function pickMove(k){const D=view();if(true){openS(`<h3>${esc(cname(k))} 옮기기</h3><div class="note">옮겨 갈 칸을 누르세요. 팔레트가 있는 칸을 고르면 두 칸을 서로 바꿉니다. (빨간 테두리가 지금 칸)</div><div style="margin-top:8px">${yardSame(D,k)}</div><button class="btn gray" id="mBack" style="width:100%;margin-top:10px">취소</button>`,()=>{
+    $('#mBack').onclick=()=>openCell(k);setTimeout(()=>fitNos('#sbox'),30);$('#sbox').querySelectorAll('[data-m]').forEach(e=>e.onclick=()=>{const to=e.dataset.m;if(to===k)return;
+      if(!cfg.name&&!confirmName())return;push({a:'move',c:k,to});toast(cname(k)+' → '+cname(to)+' 옮겼습니다');closeS()})});return}let h=`<h3>${esc(cname(k))} 옮기기</h3><div class="note">옮겨 갈 칸을 누르세요. 팔레트가 있는 칸을 고르면 두 칸을 서로 바꿉니다.</div><div class="yard" style="grid-template-columns:26px 1fr .5fr 1fr;margin-top:8px">`;
+  const n=Math.max(D.size.A||8,D.size.B||8);h+='<div></div>'+SECTORS.map(s=>`<div class="colh">${s}</div>`).join('<div></div>');
+  for(let i=1;i<=n;i++){h+=`<div class="num">${i}</div>`;SECTORS.forEach((s,j)=>{if(j)h+='<div></div>';if(i>(D.size[s]||8)){h+='<div></div>';return}
+    h+='<div class="slot '+(s==='A'?'rb':'ra')+'" style="min-height:56px">'+['U','L'].map(lv=>{const kk=s+'-'+i+'-'+lv,v=D.cells[kk];return `<div class="half ${lv.toLowerCase()}" data-m="${kk}" style="min-height:34px;${kk===k?'outline:3px solid #e53935;outline-offset:-3px':''}"><div style="font-size:14px;font-weight:700">${v?esc(v.no):'<span class="em">빈칸</span>'}</div></div>`}).join('')+'</div>'})}
+  h+='</div><button class="btn gray" id="mBack" style="width:100%;margin-top:10px">취소</button>';
+  openS(h,()=>{$('#mBack').onclick=()=>openCell(k);$('#sbox').querySelectorAll('[data-m]').forEach(e=>e.onclick=()=>{const to=e.dataset.m;if(to===k)return;
+    if(!cfg.name&&!confirmName())return;push({a:'move',c:k,to});toast(cname(k)+' → '+cname(to)+' 옮겼습니다');closeS()})})}
+function openHist(){const D=view();let f='';
+  const draw=()=>{const l=D.log.filter(x=>!f||JSON.stringify(x).includes(f));$('#hl').innerHTML=histRows(l.slice(-300),'all');bindUndo()};
+  openS(`<div style="display:flex;gap:6px;align-items:center"><h3 style="flex:1;margin:0">📜 고친 이력 (${D.log.length}건)</h3><button class="btn gray" id="hC0">닫기 ✕</button></div><div class="note">누가·언제(초까지)·어느 칸, 바뀌기 전 → 바뀐 뒤(굵게). [↶ 이 고침 전으로 되돌리기]는 그 고침과 그 뒤 고침을 한꺼번에 되돌립니다. 되돌린 것도 남습니다.</div><div style="display:flex;gap:6px;margin:6px 0"><button class="btn" id="hU" style="flex:1;background:#b3541e;color:#fff">◀ 뒤로 되돌리기</button><button class="btn" id="hF" style="flex:1;background:#2e7d32;color:#fff">앞으로 되돌리기 ▶</button></div><div id="hPk">${peekHtml()}</div><input id="hf" placeholder="번호·이름으로 거르기" autocomplete="off" style="font-size:16px"><div id="hl" class="hist"></div><button class="btn gray" id="hC" style="width:100%;margin-top:10px">닫기</button>`,()=>{
+    $('#hC').onclick=closeS;$('#hC0').onclick=closeS;$('#hU').onclick=()=>{closeS();undoLast()};$('#hF').onclick=()=>{closeS();redoLast()};{const pk=peekTxt();$('#hU').disabled=!pk.b;$('#hF').disabled=!pk.f}$('#hf').oninput=e=>{f=e.target.value.trim();draw()};draw()})}
+function qrInto(el,txt){el.innerHTML='';if(window.QRCode){new QRCode(el,{text:txt,width:440,height:440,correctLevel:QRCode.CorrectLevel.L});return}
+  const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=()=>qrInto(el,txt);s.onerror=()=>el.textContent='(QR 그림을 불러오지 못했습니다. 아래 주소를 복사해 보내 주세요)';document.head.appendChild(s)}
+function copyOld(t){try{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}}
+function copyFail(){const m=$('#sbox .mono');if(m){try{const r=document.createRange();r.selectNodeContents(m);const g=getSelection();g.removeAllRanges();g.addRange(r)}catch(e){}}toast('이 화면에서는 저절로 복사가 막혀 있습니다. 회색 칸의 주소를 길게 눌러 복사해 주세요',5000)}
+function copy(t){const done=()=>toast('주소를 복사했습니다. 보낼 대화방에 붙여넣어 주세요');
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(done,()=>copyOld(t)?done():copyFail());return}
+  copyOld(t)?done():copyFail()}
+function shareTo(u){if(!navigator.share){copy(u);return}
+  try{navigator.share({title:'야적장 팔레트 배치도',text:'야적장 팔레트 배치도 (지게차용)',url:u}).catch(e=>{if(!e||e.name!=='AbortError'){copy(u)}})}catch(e){copy(u)}}
+function openShare(){const u=shareUrl();openS(`<h3>주소 나눠 주기</h3>${LIVE?'':'<div style="background:#fff3cd;border-radius:8px;padding:8px;font-size:14px;line-height:1.6;margin-bottom:8px">지금 이 화면은 미리보기라서 복사·보내기가 막힐 수 있습니다. 아래 주소는 실제 주소('+esc(OFFICIAL)+')로 만들어 두었습니다. 깃허브에 합친 뒤 실제 주소에서 열면 바로 됩니다.</div>'}<div class="note" style="margin-top:0">이 주소를 받은 사람은 누구나 기록을 넣고 고치고 지울 수 있습니다 (모든 변경은 이력에 남습니다). 지게차 기사님 휴대폰으로 아래 QR을 찍거나, 주소를 카톡으로 보내 주세요.</div>
+  <div id="qr"></div><div class="mono" style="user-select:all;-webkit-user-select:all">${esc(u)}</div>
+  <div class="acts"><button class="btn wide" id="sCopy">주소 복사</button><button class="btn wide" id="sKakao" style="background:#fee500;color:#191919">카카오톡으로 보내기</button><button class="btn wide" id="sFlow" style="background:#6449fc">플로우로 보내기</button><button class="btn green wide" id="sShare">다른 앱으로 보내기</button><a class="btn org wide" id="sSms" style="text-align:center;text-decoration:none" href="sms:${/iPhone|iPad|iPod/i.test(navigator.userAgent)?'&':'?'}body=${encodeURIComponent('야적장 팔레트 배치도 '+u)}">문자로 보내기</a><button class="btn gray wide" id="sC">닫기</button></div>
+  <div class="note">[카카오톡으로 보내기]만 누르면 주소가 저절로 복사되고, 로그인되어 있는 카카오톡이 바로 열립니다. 휴대폰은 보낼 대화방만 고르면 주소가 채워져 있습니다. [플로우로 보내기]도 같습니다. [다른 앱으로 보내기]는 휴대폰의 보내기 화면을 엽니다. [문자로 보내기]는 문자 앱에 주소를 채워 엽니다. 가장 쉬운 방법은 기사님 휴대폰 카메라로 위 QR을 찍게 하는 것입니다. PC에서는 [주소 복사] 뒤 카톡 대화창에 붙여넣어 주세요.<br>카톡 안에서 열면 마이크가 안 될 수 있습니다. 그럴 땐 오른쪽 위 크롬이나 사파리로 열어 주세요. 맨 위 [바탕화면에 바로가기]를 눌러 두면 앱처럼 바로 열립니다.</div>`,()=>{
+  qrInto($('#qr'),u);$('#sCopy').onclick=()=>copy(u);$('#sC').onclick=closeS;$('#sShare').onclick=()=>shareTo(u);$('#sKakao').onclick=()=>kakao(u);$('#sFlow').onclick=()=>flow(u)})}
+/* 카톡·플로우로 보내기 (ver 0.27): 주소는 저절로 복사되고, 이미 로그인된 앱으로 바로 연다 (웹 로그인 화면 안 씀) */
+const SHARE_TXT=u=>'야적장 팔레트 배치도 '+u;
+function andSend(pkg,u,store){return 'intent:#Intent;action=android.intent.action.SEND;type=text/plain;S.android.intent.extra.TEXT='+encodeURIComponent(SHARE_TXT(u))+';package='+pkg+';S.browser_fallback_url='+encodeURIComponent(store)+';end'}
+function sheet(u,fallback){if(navigator.share){navigator.share({title:'야적장 팔레트 배치도',text:SHARE_TXT(u)}).catch(e=>{if(!e||e.name!=='AbortError')location.href=fallback})}else location.href=fallback}
+function tryScheme(href){try{const f=document.createElement('iframe');f.style.display='none';f.src=href;document.body.appendChild(f);setTimeout(()=>f.remove(),2000)}catch(e){}}
+function kakao(u){copy(u);const ua=navigator.userAgent;
+  // 휴대폰: 보내기 창(로그인된 카톡이 목록에 있음)을 먼저, 없으면 카톡 앱을 바로 연다 (ver 0.28)
+  if(/Android/i.test(ua)){sheet(u,'intent://launch#Intent;scheme=kakaotalk;package=com.kakao.talk;end');return}
+  if(/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)){sheet(u,'kakaotalk://launch');return}
+  tryScheme('kakaotalk://');setTimeout(()=>toast('주소를 복사했습니다. 열린 PC 카카오톡 대화방에 붙여넣어(Ctrl+V) 보내 주세요',6000),400)}
+function flow(u){copy(u);const ua=navigator.userAgent;
+  if(/Android/i.test(ua)){sheet(u,'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.webcash.bizplay.collabo;S.browser_fallback_url='+encodeURIComponent('https://flow.team/main.act')+';end');return}
+  if(/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)){sheet(u,'flow://');return}
+  // PC: 로그인된 브라우저 플로우 화면(로그인되어 있으면 바로 들어감)
+  window.open('https://flow.team/main.act','_blank');setTimeout(()=>toast('주소를 복사했습니다. 플로우 대화방이나 글쓰기 칸에 붙여넣어(Ctrl+V) 보내 주세요',6000),400)}
+ADMLOCK.init({name:'야적장 팔레트 배치도',ns:'pl',shared:true,toast:(t,ms)=>toast(t,ms),get:()=>{const a=view().adm;return a&&!a.off?a:null},put:v=>push({a:'adm',v:v||{off:1,at:new Date().toISOString()}})});
+function openSet(){const D=view();openS(`<h3>설정</h3>
+  <label>기록할 이름 (이 휴대폰)</label><input id="tN" value="${esc(cfg.name||'')}" autocomplete="off">
+  <button class="btn" id="tAdm" style="width:100%;margin:10px 0;background:#2b5fa8">🔐 관리자 비밀번호 (두 번 넣기·틀린 횟수·잠금 시간·지문)</button>
+  <div class="row2"><div><label>⚠ A 구역 칸 수 (관리자)</label><input id="tA" inputmode="text" autocomplete="off" value="${D.size.A||8}"></div><div><label>⚠ B 구역 칸 수 (관리자)</label><input id="tB" inputmode="text" autocomplete="off" value="${D.size.B||8}"></div></div>
+  <div class="note">칸 수는 모든 휴대폰에 함께 바뀝니다 (1~30). 칸을 줄여도 그 칸의 기록은 지워지지 않고, 다시 늘리면 보입니다.</div>
+  <div class="acts"><button class="btn green wide" id="tS">저장</button><button class="btn gray wide" id="tC">닫기</button></div>
+  <details style="margin-top:14px"><summary style="font-size:14px;color:#555">⚠ 관리자용: 출입증 바꾸기</summary><label>출입증 (github_pat_로 시작)</label><input id="tT" value="${esc(cfg.tok||'')}" autocomplete="off" spellcheck="false" style="font-size:14px">
+  <label>기록 저장소</label><input id="tR" value="${esc(cfg.repo)}" autocomplete="off" spellcheck="false" style="font-size:14px"><button class="btn gray" id="tTS" style="width:100%;margin-top:8px">출입증 저장</button>
+  <div class="note">기록 파일은 깃허브 ${esc(cfg.repo)} 저장소의 ${FILE} 입니다. 고칠 때마다 깃허브에도 따로 기록(커밋)이 남아 이중으로 보관됩니다.</div></details>`,()=>{
+  $('#tC').onclick=closeS;$('#tAdm').onclick=()=>ADMLOCK.open();
+  $('#tS').onclick=async()=>{const n=$('#tN').value.trim();if(n){cfg.name=n;sv('cfg',cfg)}
+    const a=Math.max(1,Math.min(30,parseInt($('#tA').value)||8)),b=Math.max(1,Math.min(30,parseInt($('#tB').value)||8));
+    if(a!==(D.size.A||8)||b!==(D.size.B||8)){if(!(await ADMLOCK.need('구역 칸 수 바꾸기')))return;if(!confirmName())return;push({a:'size',size:{A:a,B:b}})}closeS();render();toast('저장했습니다')};
+  $('#tTS').onclick=async()=>{const t=$('#tT').value.trim(),r=$('#tR').value.trim()||REPO_DEF;if(!t)return;if(!(await ADMLOCK.need('출입증 바꾸기')))return;cfg.tok=t;cfg.repo=r;sv('cfg',cfg);iosManifest();sha='';etag='';closeS();render();sync(true)}})}
+
+/* ---------- 처음 설정 (관리자 한 번) ---------- */
+const REPO_URL='https://github.com/new?name=pallet-box&visibility=private&description='+encodeURIComponent('야적장 팔레트 배치 기록 (비공개)');
+const TOK_URL='https://github.com/settings/personal-access-tokens/new?name=pallet-box&description='+encodeURIComponent('팔레트 배치도 전용 (pallet-box 저장소만)')+'&expires_in=none&contents=write';
+function setup(){$('#main').innerHTML=`<div class="setup">${PL_IOS&&STANDALONE?'<div style="background:#fff7d6;border:2px solid #e0b100;border-radius:12px;padding:12px;margin-bottom:14px"><b>카톡으로 받은 배치도 주소</b>를 복사해 두셨으면 아래 단추 하나면 됩니다.<button class="btn green" id="sPaste" style="width:100%;margin-top:8px">📋 받은 주소 붙여넣고 시작</button></div>':''}<h3 style="margin-top:0">처음 한 번만 하는 설정 (관리자)</h3>
+  기록은 깃허브의 비공개 저장소 pallet-box에 남습니다. 아래 순서대로 한 번만 해 주시면, 그다음부터는 주소만 나눠 주면 됩니다.<br><br>
+  <b>1.</b> [저장소 만들기]를 누르면 이름 pallet-box, Private(프라이빗: 비공개)가 채워진 깃허브 화면이 열립니다. 맨 아래 [Create repository](크리에이트 리포지토리: 저장소 만들기)를 누릅니다.
+  <a class="btn gray" style="display:block;text-align:center;text-decoration:none;margin:6px 0" href="${REPO_URL}" target="_blank" rel="noopener">저장소 만들기 (깃허브 열기)</a>
+  <b>2.</b> [출입증 만들기]를 누르면 깃허브 화면이 열립니다. Repository access(리포지토리 액세스: 저장소 고르기)에서 Only select repositories(온리 셀렉트 리포지토리즈: 고른 저장소만)를 누르고 pallet-box를 고릅니다. 맨 아래 [Generate token](제너레이트 토큰: 출입증 만들기)을 누르고, 나온 github_pat_로 시작하는 글자를 복사합니다.
+  <a class="btn gray" style="display:block;text-align:center;text-decoration:none;margin:6px 0" href="${TOK_URL}" target="_blank" rel="noopener">출입증 만들기 (깃허브 열기)</a>
+  <b>3.</b> 복사한 출입증을 아래 칸에 붙여넣고 [확인]을 누릅니다.
+  <input id="sT" placeholder="github_pat_... 또는 받은 주소" autocomplete="off" spellcheck="false" style="width:100%;font-size:15px;padding:10px;border:2px solid #c9d1d9;border-radius:10px;margin-top:6px">
+  <div id="sM" style="color:#b3261e;font-size:14px;min-height:20px;margin-top:6px"></div>
+  <button class="btn green" id="sGo">확인하고 시작하기</button>
+  <div class="note">이 출입증은 pallet-box 저장소 하나에만 쓸 수 있어서, 주소가 새어 나가도 다른 저장소(커머스 인사이트 등)는 건드릴 수 없습니다.</div></div>`;
+  if($('#sPaste'))$('#sPaste').onclick=()=>{try{navigator.clipboard.readText().then(v=>{$('#sT').value=v||'';$('#sGo').click()}).catch(()=>{$('#sT').focus();$('#sM').textContent='아래 칸을 길게 눌러 [붙여넣기] 해 주세요'})}catch(e){$('#sT').focus()}};
+  $('#sGo').onclick=async()=>{let t=$('#sT').value.trim();{const m=t.match(/[#?&]t=([^&#\s]+)/);if(m){try{t=decodeURIComponent(m[1])}catch(e){t=m[1]}const rr=$('#sT').value.match(/[#?&]r=([^&#\s]+)/);if(rr)try{cfg.repo=decodeURIComponent(rr[1])}catch(e){}}}if(!/^(github_pat_|ghp_)/.test(t)){$('#sM').textContent='github_pat_로 시작하는 출입증을 붙여넣어 주세요';return}
+    cfg.tok=t;$('#sM').textContent='확인하는 중...';$('#sGo').disabled=true;
+    try{const r=await gh('');if(!r.ok)throw new Error(ghErr(r));const j=await r.json();if(j.permissions&&j.permissions.push===false)throw new Error('perm');
+      sv('cfg',cfg);try{history.replaceState(null,'',location.pathname+location.search+'#t='+encodeURIComponent(cfg.tok))}catch(e){}render();iosManifest();sync(true);openShare()}
+    catch(e){cfg.tok='';$('#sM').textContent=MSG[e.message]||MSG.net;$('#sGo').disabled=false}};bar()}
+
+/* ---------- 음성 ---------- */
+let rec=null;
+function stopRec(){if(rec){try{rec.abort()}catch(e){}rec=null}document.querySelectorAll('.listen').forEach(b=>b.classList.remove('listen'))}
+function listen(cb,btn){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('이 브라우저는 음성 입력을 지원하지 않습니다. 크롬이나 사파리로 열어 주세요 (카톡 안 브라우저는 안 될 수 있습니다)',5000);return}
+  if(rec){stopRec();return}
+  rec=new SR();rec.lang='ko-KR';rec.interimResults=false;rec.maxAlternatives=3;rec.continuous=false;btn.classList.add('listen');const old=btn.textContent;btn.textContent='🎤 듣는 중... (다시 누르면 멈춤)';
+  rec.onresult=e=>{const alts=[...e.results[0]].map(a=>a.transcript);let best=alts[0];for(const a of alts){const r=parseVoice(a,true);if(r.no&&(r.d||!parseVoice(best,true).d)){best=a;break}}cb(best,alts)};
+  rec.onerror=e=>{toast(e.error==='not-allowed'?'마이크 사용을 허용해 주세요 (주소창 왼쪽 자물쇠 → 마이크 허용)':e.error==='no-speech'?'말소리를 듣지 못했습니다. 다시 눌러 주세요':'음성 인식 오류: '+e.error,4000)};
+  rec.onend=()=>{btn.classList.remove('listen');btn.textContent=old;rec=null};
+  try{rec.start()}catch(e){rec=null;btn.classList.remove('listen');btn.textContent=old}}
+/* 한글 숫자말(천육백구십구, 이공이육 등)을 아라비아 숫자로 */
+const KD={'영':0,'공':0,'빵':0,'일':1,'이':2,'삼':3,'사':4,'오':5,'육':6,'륙':6,'칠':7,'팔':8,'구':9};
+/* 0.60 섞어 말하기: "십육이십팔"→16 28, "이십육십일십이"→26 11 12, "일육이팔"→1 6 2 8 (뒤에서 이어 붙임), "천육백이십팔"→1628 */
+function korNum(w){if(!/[십백천만]/.test(w))return [...w].map(c=>KD[c]).join(' ');
+  const out=[];let tot=0,sec=0,d=null,last=Infinity,any=false;const fin=()=>{if(any||d!==null)out.push(String(tot+sec+(d||0)));tot=0;sec=0;d=null;last=Infinity;any=false};
+  for(const c of w){if(c in KD){if(d!==null)fin();d=KD[c]}
+    else{const u={'십':10,'백':100,'천':1000,'만':10000}[c];
+      if(u===10000){tot=(tot+sec+(d||0)||1)*u;sec=0;d=null;last=u;any=true;continue}
+      if(u>=last){if(d!==null){sec+=d;d=null}fin();sec=u;last=u;any=true;continue}
+      sec+=(d===null?1:d)*u;d=null;last=u;any=true}}
+  fin();return out.join(' ')}
+/* 0.60 영어 숫자말(one six two eight, sixteen twenty eight, sixteen hundred…)과 우리말 숫자(하나·둘·열여섯·스물여덟, 첫째·두 번째)도 숫자로 */
+const EN1={zero:0,oh:0,o:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19},
+  EN10={twenty:20,thirty:30,forty:40,fourty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90},
+  KN1={'하나':1,'한':1,'둘':2,'두':2,'셋':3,'세':3,'석':3,'넷':4,'네':4,'넉':4,'다섯':5,'여섯':6,'일곱':7,'여덟':8,'아홉':9},KN10={'열':10,'스물':20,'스무':20,'서른':30,'마흔':40,'쉰':50,'예순':60,'일흔':70,'여든':80,'아흔':90};
+function enNum(t){const out=[];let tot=0,sub=0,on=false,last=Infinity;const fin=()=>{if(on)out.push(String(tot+sub));tot=0;sub=0;on=false;last=Infinity};
+  for(const x of t.split(/\s+/)){if(!x)continue;let v=null;if(x in EN1)v=EN1[x];else if(x in EN10)v=EN10[x];
+    if(x==='thousand'){tot+=(sub||1)*1000;sub=0;on=true;last=1000;continue}
+    if(x==='hundred'){sub=(sub||1)*100;on=true;last=100;continue}
+    if(v===null){fin();out.push(x);continue}
+    const place=v>=20?20:v>=10?10:1;
+    if(on&&(last>=100||(last===20&&place===1))){sub+=v;last=place;continue}
+    fin();sub=v;on=true;last=place}
+  fin();return out.join(' ')}
+function knNum(w){let v=0;for(const k of Object.keys(KN10))if(w.startsWith(k)){v=KN10[k];w=w.slice(k.length);break}
+  if(w){if(!(w in KN1))return null;v+=KN1[w]}return v||null}
+function normVoice(t){t=String(t||'').toLowerCase().replace(/[,.·:\-\/]/g,' ');
+  if(/[a-z]{2,}/.test(t))t=enNum(t);
+  t=t.replace(/첫\s*(번째|째|번)/g,'1번').replace(/(하나|한|둘|두|셋|세|넷|네|다섯|여섯|일곱|여덟|아홉|열)\s*(번째|째)/g,(m,w)=>(knNum(w)||m)+'번');
+  t=t.replace(/(^|\s)((?:열|스물|스무|서른|마흔|쉰|예순|일흔|여든|아흔)?(?:하나|둘|셋|넷|다섯|여섯|일곱|여덟|아홉)?)(?=\s|$)/g,(m,a,w)=>{if(!w)return m;const v=knNum(w);return v?a+v:m});
+  t=t.replace(/(^|[^0-9가-힣])([영공빵일이삼사오육륙칠팔구십백천만]+)(?=$|[^가-힣]|[년월일번단층])/g,(m,a,w,o,s)=>{
+    if(w.length===1&&!/[십백천만]/.test(w)&&!/^[년월일번단층]/.test(s.slice(o+m.length)))return m; return a+korNum(w)});
+  return t}
+function parseVoice(raw,cellOnly){let t=normVoice(raw);const r={};
+  /* 0.60 숫자 뒤에 따로 말한 한 글자 숫자말(일·이·삼…)도 숫자로: "이십육 일 이" → 26 1 2 */
+  for(let g=0;g<8;g++){const t2=t.replace(/(\d)\s+([영공일이삼사오육칠팔구])(?=\s|$)/,(m,a,w)=>a+' '+KD[w]);if(t2===t)break;t=t2}
+  if(/삭제|지워|지우|빼|비워|출고|없애/.test(t))r.del=true;
+  const sm=t.match(/(?:^|\s)(a|에이|b|비|삐)\s*(?:구역|섹터|섹션)?\s*(\d{1,2})\s*번?/);
+  if(sm){r.s=/^(a|에이)$/.test(sm[1])?'A':'B';r.n=+sm[2];t=t.replace(sm[0],' ')}
+  if(/위|윗|상단|2단|이단|2층|이층|위층|꼭대기/.test(t))r.lv='U';else if(/아래|밑|하단|1단|일단|1층|일층|바닥/.test(t))r.lv='L';
+  t=t.replace(/(위층|윗단|상단|하단|2단|1단|2층|1층|이단|이층|일층)/g,' ');
+  const nums=(t.match(/\d+/g)||[]);
+  /* 0.57 번호와 생산일자를 붙여 말해도 (예: 1638261116) 앞 4자리는 번호, 뒤 6·8자리는 생산일자 */
+  if(nums.length===1&&/^\d{10}$|^\d{12}$/.test(nums[0])&&normDate(nums[0].slice(4))){const x=nums[0];nums.splice(0,1,x.slice(0,4),x.slice(4))}
+  /* 0.60 모델 번호: 끊어 말한 숫자를 4자리가 될 때까지 이어 붙임 (16 28 → 1628, 1600 28 → 1628) */
+  if(nums.length){let no=nums[0],i=1;while(no.length<4&&i<nums.length){const z=(no.match(/0+$/)||[''])[0].length,nx=nums[i];
+      if(z&&nx.length<=z){no=String(+no+ +nx);i++}else if((no+nx).length<=4){no+=nx;i++}else break}
+    r.no=no;const rest=nums.slice(i);let d=null;
+    if(rest.length>=3&&(rest[0].length===4||rest[0].length===2)){const y=rest[0].length===2?'20'+rest[0]:rest[0];d=normDate(y+rest[1].padStart(2,'0')+rest[2].padStart(2,'0'))}
+    if(!d&&rest.length)d=normDate(rest.join(''));
+    if(!d&&rest.length===2&&rest[0].length===4)d=normDate(rest[0]+rest[1].padStart(4,'0'));
+    if(!d)d=dateGuess(rest);
+    if(!d&&rest.length===1&&rest[0].length===5)d=normDate('2'+rest[0]);
+    if(d)r.d=d;else if(rest.length)r.draw=rest.join('')}
+  return r}
+$('#gMic').onclick=()=>{if(!FSM&&!cfg.tok){toast('기록을 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요');return}listen(t=>{const r=parseVoice(t);
+  if(!r.s||!r.n||!r.lv){toast('들은 말: "'+t+'" · 칸을 알아듣지 못했습니다. "A 1번 위 1699 261011"처럼 말해 주세요',6000);return}
+  const D=view();if(r.n>(D.size[r.s]||8)){toast(r.s+'구역에는 '+r.n+'번 칸이 없습니다',4000);return}
+  openCell(r.s+'-'+r.n+'-'+r.lv,{no:r.del?undefined:r.no,d:r.del?undefined:r.d,del:r.del});
+  if(r.del){$('#heard').style.display='block';$('#heard').textContent='들은 말: '+t}else{showHeard(t);applyHeard(t)}},$('#gMic'))};
+$('#q').oninput=()=>{render.scroll=true;render()};
+window.addEventListener('hashchange',()=>{readHash();render();sync(true)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+window.addEventListener('online',()=>sync(true));
+$('#ver').textContent='Ver '+VER;
+render();fsBoot();
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+(function loop(){setTimeout(()=>{if(FSM){if(pend.length)fsSync()}else if(cfg.tok&&FSM===false&&!$('#sheet').classList.contains('on')||pend.length)sync();loop()},POLL())})();
+
+/* ---------- 바탕화면에 바로가기: 누르면 바로 설치 창 (ver 0.21) ---------- */
+let instWait=null;
+window.addEventListener('beforeinstallprompt',()=>{showInst();if(instWait){const f=instWait;instWait=null;f()}});
+window.addEventListener('appinstalled',()=>{instEv=null;showInst();
+  // 설치 창의 [바탕화면 바로 가기] 칸은 웹이 대신 누를 수 없어서, PC는 바로가기 파일도 함께 만들어 둔다 (ver 0.25)
+  if(WINPC&&!PLAIN_CHROME){setTimeout(iconMaker,800);return}
+  toast(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)?'홈 화면에 팔레트 아이콘을 만들었습니다':'바탕화면에 팔레트 아이콘을 만들었습니다',4000)});
+function showInst(){const b=$('#bInst');if(b)b.style.display=''}
+function doPrompt(){const e=instEv;instEv=null;try{e.prompt();e.userChoice.then(r=>{if(r&&r.outcome==='accepted'&&!(WINPC&&!PLAIN_CHROME))toast('바탕화면에 팔레트 아이콘을 만들었습니다',4000)}).catch(()=>{})}catch(x){}}
+function installedAlready(){try{return navigator.getInstalledRelatedApps?navigator.getInstalledRelatedApps().then(l=>!!(l&&l.length)).catch(()=>false):Promise.resolve(false)}catch(e){return Promise.resolve(false)}}
+function liveUrl(){return OFFICIAL+(cfg.tok&&!FSM?'#t='+encodeURIComponent(cfg.tok)+(cfg.repo!==REPO_DEF?'&r='+encodeURIComponent(cfg.repo):''):'')}
+const AND_CHROME=u=>'intent://'+u.replace(/^https:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end';
+/* 설치 창이 없는 브라우저: 바로가기 파일을 바로 내려받는다 (ver 0.23) */
+/* 설치 창이 없을 때: 바탕화면에 바로가기 파일을 만든다 (ver 0.26)
+   크롬·엣지는 .url 파일 받기를 막아(…download 로 남음) 여는 파일(.html)로 만들고, 저장 창은 바탕화면에서 열리게 한다 */
+function launcherHtml(u){return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>야적장 팔레트 배치도</title><meta http-equiv="refresh" content="0;url='+esc(u)+'"><link rel="icon" href="'+OFFICIAL+'icon-192.png?v=045"></head><body><script>location.replace('+JSON.stringify(u)+')<\/script><a href="'+esc(u)+'">야적장 팔레트 배치도 열기</a></body></html>\n'}
+function shortcutFile(noPicker){const ua=navigator.userAgent,u=liveUrl(),name='야적장 팔레트 배치도';let body,ext,desc;
+  const chromium=/Chrome\/|Chromium|Edg\//.test(ua)&&!/Firefox/.test(ua);
+  if(/Macintosh|Mac OS X/.test(ua)){ext='.webloc';body='<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>URL</key><string>'+esc(u)+'</string></dict></plist>\n';desc='바로가기'}
+  else if(/Linux|X11/.test(ua)&&!/Windows/.test(ua)){ext='.desktop';body='[Desktop Entry]\nType=Link\nName='+name+'\nURL='+u+'\nIcon=web-browser\n';desc='바로가기'}
+  else if(WINPC){iconMaker();return '.bat'}
+  else if(chromium){toast('바탕화면 팔레트 아이콘은 브라우저가 다음에 열 때 새 그림으로 바꿉니다',6000);return ''}
+  else{ext='.url';body='[InternetShortcut]\r\nURL='+u+'\r\nIconFile='+OFFICIAL+'favicon.ico?v=045\r\nIconIndex=0\r\n';desc='바로가기'}
+  const blob=new Blob([body],{type:ext==='.html'?'text/html':'application/octet-stream'});
+  const plain=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+ext;document.body.appendChild(a);a.click();
+    setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},2000);toast('바로가기 파일을 받았습니다. 바탕화면으로 옮기면 팔레트 바로가기가 됩니다',7000)};
+  // 크롬·엣지: 바탕화면이 열린 저장 창 → [저장] 한 번이면 바탕화면에 생긴다
+  if(!noPicker&&window.showSaveFilePicker&&window.isSecureContext){
+    window.showSaveFilePicker({suggestedName:name+ext,startIn:'desktop',types:[{description:desc,accept:{[blob.type]:[ext]}}]})
+      .then(h=>h.createWritable().then(w=>w.write(blob).then(()=>w.close())).then(()=>toast('바탕화면에 바로가기를 만들었습니다',5000)))
+      .catch(e=>{if(!e||e.name!=='AbortError')plain()});return ext}
+  plain();return ext}
+/* 아이폰·아이패드: 홈 화면 아이콘 설정 파일(.mobileconfig)을 받는다 (ver 0.24) */
+function uuid4(){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16).toUpperCase()})}
+function iosProfile(){const u=iosUrl(),name='야적장 팔레트 배치도';
+  return fetch((LIVE?'':OFFICIAL)+'apple-touch-icon.png?v=045').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(buf=>{
+    const icon=buf?'<key>Icon</key><data>'+b64e(new Uint8Array(buf))+'</data>':'';
+    const x='<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict>'+
+      '<key>PayloadContent</key><array><dict>'+
+        '<key>FullScreen</key><true/>'+icon+'<key>IsRemovable</key><true/><key>Label</key><string>팔레트</string>'+
+        '<key>PayloadDisplayName</key><string>'+name+'</string><key>PayloadIdentifier</key><string>io.github.ds4eqm-lgtm.pallet.webclip</string>'+
+        '<key>PayloadType</key><string>com.apple.webClip.managed</string><key>PayloadUUID</key><string>'+uuid4()+'</string><key>PayloadVersion</key><integer>1</integer>'+
+        '<key>Precomposed</key><true/><key>URL</key><string>'+esc(u)+'</string>'+
+      '</dict></array>'+
+      '<key>PayloadDescription</key><string>홈 화면에 팔레트 바로가기를 만듭니다</string><key>PayloadDisplayName</key><string>'+name+' 바로가기</string>'+
+      '<key>PayloadIdentifier</key><string>io.github.ds4eqm-lgtm.pallet</string><key>PayloadRemovalDisallowed</key><false/>'+
+      '<key>PayloadType</key><string>Configuration</string><key>PayloadUUID</key><string>'+uuid4()+'</string><key>PayloadVersion</key><integer>1</integer>'+
+      '</dict></plist>\n';
+    return x})}
+function iosShortcut(){iosProfile().then(x=>{
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/x-apple-aspen-config'}));a.download='pallet.mobileconfig';document.body.appendChild(a);a.click();
+  setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},4000);
+  toast('[허용] → 설정 앱 맨 위 [프로필이 다운로드됨] → [설치]를 누르면 홈 화면에 팔레트가 생깁니다',12000)})}
+function doShortcut(){const ua=navigator.userAgent,and=/Android/i.test(ua),ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  const inapp=/KAKAOTALK|NAVER\(|NAVER\b|Line\/|BAND\/|FB_IAB|FBAN|Instagram|DaumApps|; wv\)|flow/i.test(ua),kakao=/KAKAOTALK/i.test(ua),bip='onbeforeinstallprompt' in window;
+  if(instEv){doPrompt();return}
+  if(ios){
+    // 앱 안 화면(카톡 등)은 사파리로 열어야 설정 파일을 받을 수 있다
+    if(kakao){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(liveUrl());return}
+    if(inapp){toast('사파리로 연 뒤 다시 눌러 주세요',6000);return}
+    iosShortcut();return}
+  if(and){
+    if(kakao&&!bip){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(liveUrl());return}
+    if(!bip||inapp||!LIVE){location.href=AND_CHROME(liveUrl());return}
+  }else if(!bip||!LIVE){shortcutFile();return}
+  toast('바로가기 준비 중',3000);
+  const t=setTimeout(()=>{instWait=null;if(and)toast('홈 화면 팔레트 아이콘은 크롬이 다음에 열 때 새 그림으로 바꿉니다',6000);else shortcutFile()},2500);
+  instWait=()=>{clearTimeout(t);if(instEv)doPrompt()}}
+/* 사파리 [홈 화면에 추가]로 만들어도 출입증이 따라가도록 주소 끝에 #t= 를 붙여 둔다 */
+try{if(false&&LIVE&&cfg.tok&&!/[#&]t=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search+'#t='+encodeURIComponent(cfg.tok)+(cfg.repo!==REPO_DEF?'&r='+encodeURIComponent(cfg.repo):''))}catch(e){}
+/* ver 0.35: 아이폰·아이패드는 홈 화면 앱이 사파리와 저장 공간이 따로이고, manifest 시작 주소("./")가 #t= 를 떨어뜨려 처음 설정 화면이 떴다.
+   출입증이 있으면 시작 주소에 #t= 를 넣은 manifest 로 바꿔 끼워, [홈 화면에 추가]로 만든 아이콘도 바로 열리게 한다 */
+function tokQ(){return 't='+encodeURIComponent(cfg.tok)+(cfg.repo!==REPO_DEF?'&r='+encodeURIComponent(cfg.repo):'')}
+function iosUrl(){return OFFICIAL+(cfg.tok&&!FSM?'?'+tokQ()+'#'+tokQ():'')}
+/* ver 0.36: 아이폰은 주소 자체(?t=)에 출입증을 넣어 둔다. [홈 화면에 추가]는 지금 주소를 그대로 아이콘에 담으므로 홈 화면 앱도 바로 열린다 */
+function iosManifest(){try{if(!PL_IOS||!cfg.tok||!LIVE||FSM!==false)return;const q=tokQ();
+  if(new URLSearchParams(location.search).get('t')!==cfg.tok)history.replaceState(null,'',location.pathname+'?'+q+'#'+q);
+  const l=document.querySelector('link[rel="manifest"]');if(l)l.remove()}catch(e){}}
+iosManifest();
+/* ver 0.32: 바로가기가 이미 있어도 새 아이콘으로 바꿀지 묻고 바꾼다 */
+function lsG(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsS(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+let repAct=null;
+function askReplace(msg,act){$('#repT').textContent=msg;$('#rep').style.display='block';repAct=act;try{$('#rep').scrollIntoView({block:'start'})}catch(e){}}
+$('#repGo').onclick=()=>{$('#rep').style.display='none';const f=repAct;repAct=null;lsS('pl_sc_made','1');if(f)f()};
+$('#repNo').onclick=()=>{$('#rep').style.display='none';repAct=null;lsS('pl_rep_skip',String(Date.now()))};
+function homeShortcut(){lsS('pl_icon_v',ICON_V);
+  if(lsG('pl_sc_made')||!instEv)askReplace('바탕화면에 바로가기가 이미 있으면 새 팔레트 아이콘으로 바꾸시겠습니까?',doShortcut);
+  else{lsS('pl_sc_made','1');doShortcut()}}
+/* 브라우저 창으로 열었고 아직 앱 아이콘이 없으면, 열 때 한 번 물어본다 (하루 한 번) */
+window.addEventListener('beforeinstallprompt',()=>{setTimeout(()=>{
+  if(!LIVE||STANDALONE||!instEv||$('#upd').style.display==='block'||$('#rep').style.display==='block')return;
+  if(Date.now()-(+lsG('pl_rep_skip')||0)<86400000)return;
+  askReplace('바탕화면 바로가기를 새 팔레트 아이콘으로 바꾸시겠습니까?',()=>{if(instEv)doPrompt();else doShortcut()})},1500)});
+
+/* ver 0.34: 새 아이콘이 나오면 예전 아이콘으로 만든 바로가기도 바꿀지 열 때 묻는다 (모든 브라우저·운영체제) */
+function iconRefresh(){const ua=navigator.userAgent,and=/Android/i.test(ua),ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  lsS('pl_icon_v',ICON_V);lsS('pl_sc_made','1');
+  if(instEv){doPrompt();return}
+  if(ios){iosShortcut();return}
+  if(WINPC){iconMaker();return}
+  if(and&&STANDALONE){toast(/SamsungBrowser/.test(ua)?'삼성 인터넷은 아이콘을 스스로 바꾸지 못합니다. 홈 화면 아이콘을 지운 뒤 [바탕화면에 바로가기]를 눌러 주세요':'홈 화면 아이콘은 크롬이 곧 새 그림으로 바꿉니다. 바뀌었다고 물으면 [확인]만 누르세요',9000);return}
+  doShortcut()}
+(function(){const had=STANDALONE||lsG('pl_sc_made');const made=lsG('pl_icon_v');
+  if(!had||made===ICON_V)return;
+  if(Date.now()-(+lsG('pl_rep_skip')||0)<86400000)return;
+  setTimeout(()=>{if($('#rep').style.display==='block'||$('#upd').style.display==='block')return;
+    askReplace('팔레트 아이콘이 새 그림으로 바뀌었습니다. 바탕화면(홈 화면) 아이콘도 바꾸시겠습니까?',iconRefresh)},1300)})();
+/* ver 0.62 (지침 37): 오른쪽 위 [📌 바탕화면 바로가기] → 설치하시겠습니까? → 같이 시작·시작 화면 고정·작업 표시줄 고정·바탕화면 체크로 고르기 */
+/* 공통 바로가기 고르기 (지침 21·37, 2026-12-04)
+   오른쪽 위 [📌 바탕화면 바로가기] → "설치하시겠습니까?" → 체크로 고르기
+   컴퓨터(모바일 폰) 켤 때 같이 시작 / 시작 화면 고정 / 작업 표시줄(홈 화면) 고정 / 바탕화면(홈 화면) 바로가기
+   쓰는 법: SCP.init({name, url, ico, key, btn, phone, prompt})
+     name   프로그램 이름 (바로가기 이름)
+     url    여는 주소
+     ico    윈도우 아이콘(.ico) 주소
+     key    localStorage 앞 글자
+     btn    [📌 바탕화면 바로가기] 단추
+     phone  모바일 폰·맥에서 홈 화면 아이콘을 만드는 프로그램 자체 함수 (설치 창·삼성 인터넷·아이폰 설정 파일 등)
+     prompt 설치 창(beforeinstallprompt)이 있으면 띄우고 true, 없으면 false 를 돌려주는 함수 (없어도 됨)
+     toast  안내 띠 함수 */
+(function(){
+const UA=navigator.userAgent;
+const WIN=/Windows NT/.test(UA)&&!/Android|iPhone|iPad/.test(UA);
+const AND=/Android/i.test(UA);
+const IOS=/iPhone|iPad|iPod/i.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);
+const MAC=!IOS&&/Macintosh|Mac OS X/.test(UA);
+function lsG(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsS(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function b64(u){let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function u16(t){const u=new Uint8Array(t.length*2);for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);u[i*2]=c&255;u[i*2+1]=c>>8}return b64(u)}
+function q(x){return "'"+String(x).replace(/'/g,"''")+"'"}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+/* 윈도우: 고른 곳에 아이콘 바로가기를 만드는 PowerShell (작은 .bat 에 담아 한 번 열면 됨, 스스로 지워짐) */
+function winPs(o,c){const pref=/Edg\//.test(UA)?'edge':/Whale\//.test(UA)?'whale':'chrome';
+  return [
+"$ErrorActionPreference='SilentlyContinue'",
+"$url="+q(o.url),"$name="+q(o.name),"$pref="+q(pref),
+"$h=Join-Path $env:LOCALAPPDATA "+q(o.key+'_icon')+"; New-Item -ItemType Directory -Force $h | Out-Null",
+"Get-ChildItem $h -Filter '*.ico' | Remove-Item -Force",
+"$ico=Join-Path $h ('icon_'+(Get-Date -Format 'yyMMddHHmmss')+'.ico')",
+"try{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12}catch{}",
+"Invoke-WebRequest -UseBasicParsing "+q(o.ico)+" -OutFile $ico",
+"$pf=$env:ProgramFiles;$px=${env:ProgramFiles(x86)};$la=$env:LOCALAPPDATA",
+"$c=@{chrome=@(\"$pf\\Google\\Chrome\",\"$px\\Google\\Chrome\",\"$la\\Google\\Chrome\");edge=@(\"$px\\Microsoft\\Edge\",\"$pf\\Microsoft\\Edge\");whale=@(\"$pf\\Naver\\Naver Whale\",\"$px\\Naver\\Naver Whale\",\"$la\\Naver\\Naver Whale\")};$n=@{chrome='chrome.exe';edge='msedge.exe';whale='whale.exe'}",
+"$exe=$null;foreach($k in @($pref,'chrome','edge','whale')){foreach($e in $c[$k]){$f=\"$e\\Application\\\"+$n[$k];if(!$exe -and (Test-Path $f)){$exe=$f}}}",
+"$ws=New-Object -ComObject WScript.Shell",
+"function Mk($p){$s=$ws.CreateShortcut($p);if($exe){$s.TargetPath=$exe;$s.Arguments='--app='+$url;$s.WorkingDirectory=Split-Path $exe}else{$s.TargetPath=$url};if(Test-Path $ico){$s.IconLocation=$ico+',0'};$s.Description=$name;$s.Save()}",
+"function Fp($w){Join-Path ([Environment]::GetFolderPath($w)) ($name+'.lnk')}",
+"$desk=Fp 'Desktop';$start=Fp 'Programs';$boot=Fp 'Startup'",
+"Remove-Item ($desk -replace 'lnk$','url'),($desk -replace 'lnk$','html') -Force",
+"$done=@();$tip=@()",
+c.desk?"Mk $desk;$done+='바탕화면'":"",
+(c.startpin||c.bar)?"Mk $start;$done+='시작 메뉴'":"",
+c.boot?"Mk $boot;$done+='켤 때 같이 시작'":"Remove-Item $boot -Force",
+"function Pin($re){try{$v=@((New-Object -ComObject Shell.Application).Namespace((Split-Path $start)).ParseName((Split-Path $start -Leaf)).Verbs()|?{($_.Name -replace '&','') -match $re});if($v.Count){$v[0].DoIt();return 1}}catch{};0}",
+c.startpin?"if(Pin '시작 화면에 고정|Pin to Start'){$done+='시작 화면 고정'}else{$tip+='시작 화면 고정: 시작 → 모든 앱 → 이 프로그램 오른쪽 단추 → [시작 화면에 고정]'}":"",
+c.bar?"if(Pin '작업 표시줄에 고정|Pin to taskbar'){$done+='작업 표시줄 고정'}else{$tip+='작업 표시줄 고정: 윈도우가 막습니다. 바탕화면 아이콘 오른쪽 단추 → [작업 표시줄에 고정] (윈도우 11은 [추가 옵션 표시] 안)'}":"",
+"ie4uinit.exe -show",
+"$m='만들었습니다: '+($done -join ', ');if($tip.Count){$m+=\"`n`n한 번만 직접 해 주세요:`n\"+($tip -join \"`n\")}",
+"$ws.Popup($m,0,$name,64)|Out-Null"
+  ].filter(Boolean).join('\r\n')}
+function winBat(o,c){return '@echo off\r\npowershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand '+u16(winPs(o,c))+'\r\n(goto) 2>nul & del "%~f0"\r\n'}
+function save(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'application/octet-stream'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},3000)}
+
+function css(){if(document.getElementById('scpCss'))return;const s=document.createElement('style');s.id='scpCss';s.textContent=
+'#scpBox{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2147483000;display:flex;align-items:center;justify-content:center;font-family:inherit}'+
+'#scpBox .w{background:#fff;color:#17211c;border-radius:14px;padding:18px 20px;max-width:520px;width:92%;max-height:90vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.35)}'+
+'#scpBox .t{font-size:19px;font-weight:700;margin-bottom:6px}'+
+'#scpBox label{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:17px;line-height:1.35}'+
+'#scpBox label.off{color:#8a8f8c}#scpBox label small{display:block;font-size:13px;color:#5b6660}'+
+'#scpBox input{width:22px;height:22px;flex:0 0 auto;margin-top:1px}'+
+'#scpBox .n{font-size:14px;color:#5b6660;margin:6px 0;line-height:1.45}'+
+'#scpBox .r{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}'+
+'#scpBox button{font-size:17px;padding:10px 18px;border-radius:10px;border:1px solid #b7c2bc;background:#f2f5f3;color:#17211c;cursor:pointer}'+
+'#scpBox button.go{background:#1e7a4c;border-color:#1e7a4c;color:#fff;font-weight:700}';document.head.appendChild(s)}
+
+/* 기기마다 고를 수 있는 것 (못 하는 것은 흐리게 두고 까닭을 적는다) */
+function items(){
+  if(WIN)return[
+    ['boot','컴퓨터 켤 때 같이 시작','윈도우를 켜면 저절로 열립니다',false,true],
+    ['startpin','시작 화면 고정','시작 메뉴에 넣고 시작 화면에 고정해 봅니다',true,true],
+    ['bar','작업 표시줄 고정','윈도우가 막으면 한 번 누르는 곳을 알려 드립니다',true,true],
+    ['desk','바탕화면 바로가기','바탕화면에 이 프로그램 아이콘을 만듭니다',true,true]];
+  if(AND)return[
+    ['boot','모바일 폰 켤 때 같이 시작','웹 화면은 안드로이드가 저절로 켜지 못하게 막습니다',false,false],
+    ['startpin','앱 목록에 넣기','설치하면 앱 목록에 함께 들어갑니다',true,true],
+    ['bar','홈 화면 아래 줄(독) 고정','안드로이드는 직접 끌어 놓아야 합니다. 만든 아이콘을 길게 눌러 아래 줄로 옮겨 주세요',false,false],
+    ['desk','홈 화면 아이콘','홈 화면에 이 프로그램 아이콘을 만듭니다',true,true]];
+  if(IOS)return[
+    ['boot','모바일 폰 켤 때 같이 시작','아이폰·아이패드는 허락하지 않습니다',false,false],
+    ['startpin','앱 보관함에 넣기','홈 화면 아이콘을 만들면 함께 들어갑니다',true,false],
+    ['bar','홈 화면 아래 줄(독) 고정','만든 아이콘을 길게 눌러 아래 줄로 옮겨 주세요',false,false],
+    ['desk','홈 화면 아이콘','홈 화면에 이 프로그램 아이콘을 만듭니다',true,true]];
+  return[
+    ['boot','컴퓨터 켤 때 같이 시작',MAC?'설치 뒤 Dock 아이콘 오른쪽 단추 → [옵션] → [로그인 시 열기]':'설치 뒤 시스템 설정에서 고를 수 있습니다',false,false],
+    ['startpin','앱 목록(Launchpad)에 넣기','설치 창이 뜨면 앱 목록에 들어갑니다',true,true],
+    ['bar','Dock(작업 표시줄) 고정','설치 뒤 Dock 아이콘 오른쪽 단추 → [옵션] → [Dock에 유지]',false,false],
+    ['desk','바탕화면 바로가기','바탕화면에 이 프로그램 바로가기를 만듭니다',true,true]]}
+
+const SCP={o:null,
+  init(o){SCP.o=o;css();if(o.btn){o.btn.style.display='';o.btn.textContent='📌 바탕화면 바로가기';
+    o.btn.title='2초 머무르면 나오는 설명: 누르면 "설치하시겠습니까?"를 묻고, 컴퓨터(모바일 폰) 켤 때 같이 시작 · 시작 화면 고정 · 작업 표시줄(홈 화면) 고정 · 바탕화면 바로가기 가운데 원하는 것을 체크로 골라 한 번에 만듭니다. 이미 있으면 새 아이콘으로 바꿉니다';
+    o.btn.onclick=SCP.open}},
+  open(){const o=SCP.o,made=!!lsG(o.key+'_sc_made');css();
+    const old=document.getElementById('scpBox');if(old)old.remove();
+    const box=document.createElement('div');box.id='scpBox';
+    let saved={};try{saved=JSON.parse(lsG(o.key+'_sc_pick')||'{}')}catch(e){}
+    box.innerHTML='<div class="w"><div class="t">📌 '+esc(o.name)+(made?'<br>바로가기를 새 아이콘으로 바꾸시겠습니까?':'<br>바탕화면 바로가기를 설치하시겠습니까?')+'</div>'+
+      '<div class="n">원하는 것을 체크하고 [설치]를 눌러 주세요.</div>'+
+      items().map(([k,t,s,on,can])=>'<label class="'+(can?'':'off')+'"><input type="checkbox" data-k="'+k+'"'+(can?((k in saved?saved[k]:on)?' checked':''):' disabled')+'><span>'+esc(t)+'<small>'+esc(s)+'</small></span></label>').join('')+
+      (WIN?'<div class="n">[설치]를 누르면 작은 설치 파일을 받습니다. 받은 파일을 한 번 열면 고른 곳에 아이콘이 생기고, 파일은 스스로 지워집니다.</div>':'')+
+      '<div class="r"><button class="go" id="scpGo">'+(made?'새 아이콘으로 설치':'설치')+'</button><button id="scpNo">취소</button></div></div>';
+    document.body.appendChild(box);
+    box.addEventListener('click',e=>{if(e.target===box)box.remove()});
+    document.getElementById('scpNo').onclick=()=>box.remove();
+    document.getElementById('scpGo').onclick=()=>{const c={};box.querySelectorAll('input[data-k]').forEach(i=>{if(!i.disabled)c[i.dataset.k]=i.checked});
+      lsS(o.key+'_sc_pick',JSON.stringify(c));box.remove();SCP.make(c)}},
+  make(c){const o=SCP.o,t=o.toast||(()=>{});
+    if(!c.desk&&!c.startpin&&!c.bar&&!c.boot){t('고른 것이 없어 아무것도 만들지 않았습니다',5000);return}
+    lsS(o.key+'_sc_made','1');if(o.iconV)lsS(o.key+'_icon_v',o.iconV);
+    if(WIN){t('설치 파일을 만드는 중… 100%가 되면 받은 파일을 한 번 열어 주세요',6000);
+      save((o.file||o.key)+'_shortcut.bat',winBat(o,c));
+      setTimeout(()=>t('✔ 100% 준비됨. 받은 '+(o.file||o.key)+'_shortcut 파일을 한 번 열면 고른 곳에 아이콘이 생깁니다',12000),900);return}
+    if(c.desk||c.startpin){if(o.prompt&&o.prompt())return;if(o.phone){o.phone();return}}
+    t('이 기기에서는 고른 것을 웹이 대신 할 수 없습니다. 안내대로 한 번만 직접 해 주세요',8000)}};
+window.SCP=SCP;
+})();
+
+SCP.init({name:'야적장 팔레트 배치도',url:OFFICIAL,ico:'https://ds4eqm-lgtm.github.io/commerce-insight/pallet/favicon.ico?v=045',key:'pl',file:'pallet',iconV:ICON_V,btn:$('#bInst'),toast:toast,
+  prompt:()=>{if(instEv){doPrompt();return true}return false},phone:doShortcut});showInst();
+
+
+/* ---------- ver 0.33: 윈도우 PC 바탕화면 아이콘 만들기 파일 ----------
+   브라우저는 웹이 바탕화면에 아이콘 달린 바로가기(.lnk/.url)를 쓰는 것을 막는다.
+   그래서 한 번 실행하면 팔레트 아이콘 바로가기를 만들고, 크롬 모양 예전 파일을 지우고, 스스로 지워지는 작은 파일을 준다. */
+const UA0=navigator.userAgent,WINPC=/Windows NT/.test(UA0)&&!/Android|iPhone|iPad/.test(UA0);
+const PLAIN_CHROME=/Chrome\//.test(UA0)&&!/Edg\/|OPR\/|Whale\/|SamsungBrowser|YaBrowser|Vivaldi/.test(UA0);
+function psq(x){return "'"+String(x).replace(/'/g,"''")+"'"}
+function iconMakerPs(u){const pref=/Edg\//.test(UA0)?'edge':/Whale\//.test(UA0)?'whale':'chrome';
+  return [
+"$ErrorActionPreference='SilentlyContinue'",
+"$url="+psq(u),"$name="+psq('야적장 팔레트 배치도'),"$pref="+psq(pref),
+"$h=Join-Path $env:LOCALAPPDATA 'PalletYard'; New-Item -ItemType Directory -Force $h | Out-Null",
+"Get-ChildItem $h -Filter 'pallet*.ico' | Remove-Item -Force",
+"$ico=Join-Path $h 'pallet_045.ico'",
+"try{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12}catch{}",
+"Invoke-WebRequest -UseBasicParsing "+psq(OFFICIAL+'favicon.ico?v=045')+" -OutFile $ico",
+"$pf=$env:ProgramFiles; $px=${env:ProgramFiles(x86)}; $la=$env:LOCALAPPDATA",
+"$c=@{chrome=@(\"$pf\\Google\\Chrome\\Application\\chrome.exe\",\"$px\\Google\\Chrome\\Application\\chrome.exe\",\"$la\\Google\\Chrome\\Application\\chrome.exe\");edge=@(\"$px\\Microsoft\\Edge\\Application\\msedge.exe\",\"$pf\\Microsoft\\Edge\\Application\\msedge.exe\");whale=@(\"$pf\\Naver\\Naver Whale\\Application\\whale.exe\",\"$px\\Naver\\Naver Whale\\Application\\whale.exe\",\"$la\\Naver\\Naver Whale\\Application\\whale.exe\")}",
+"$exe=$null; foreach($k in @($pref,'chrome','edge','whale')){ foreach($e in $c[$k]){ if(-not $exe -and (Test-Path $e)){$exe=$e} } }",
+"$d=[Environment]::GetFolderPath('Desktop')",
+"foreach($x in @('.html','.url','.lnk')){ Remove-Item (Join-Path $d ($name+$x)) -Force }",
+"$s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $d ($name+'.lnk')))",
+"if($exe){$s.TargetPath=$exe; $s.Arguments='--app='+$url; $s.WorkingDirectory=Split-Path $exe}else{$s.TargetPath=$url}",
+"if(Test-Path $ico){$s.IconLocation=$ico+',0'}",
+"$s.Description=$name; $s.Save()",
+"try{& (Join-Path $env:SystemRoot 'System32\\ie4uinit.exe') -show}catch{}"
+  ].join('\r\n')}
+function utf16b64(t){const u=new Uint8Array(t.length*2);for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);u[i*2]=c&255;u[i*2+1]=c>>8}return b64e(u)}
+function iconMakerBat(u){return '@echo off\r\npowershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand '+utf16b64(iconMakerPs(u))+'\r\n(goto) 2>nul & del "%~f0"\r\n'}
+function iconMaker(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([iconMakerBat(liveUrl())],{type:'application/octet-stream'}));
+  a.download='pallet_icon.bat';document.body.appendChild(a);a.click();
+  setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},3000);
+  toast('내려받은 pallet_icon 파일을 한 번 열면 바탕화면에 팔레트 아이콘이 생깁니다',9000)}
+window.PL_iconMakerPs=iconMakerPs;
+
+/* ---------- 새 버전 알림 (ver 0.19) ---------- */
+function verCmp(a,b){const x=String(a).split('.').map(n=>parseInt(n,10)||0),y=String(b).split('.').map(n=>parseInt(n,10)||0);
+  for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0}
+let updSkip='',updAt=0;
+function checkUpd(force){if(!force&&Date.now()-updAt<10*60000)return;updAt=Date.now();
+  const base=window.PL_VERURL||(LIVE?location.origin+location.pathname.replace(/[^\/]*$/,''):OFFICIAL);
+  fetch(base+'version.json?ts='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+    if(!j||!j.ver||verCmp(j.ver,VER)<=0){if(j&&j.ver)UPDBLINK.off('bUpdNow');return}
+    /* 0.76 새 판이 있으면 [⟳ 업데이트] 깜빡임 ([나중에]를 눌렀어도 깜빡임은 남음) */
+    UPDBLINK.on('bUpdNow',j.ver);if(j.ver===updSkip)return;
+    /* 0.42 묻지 않고 바로 업데이트 (적는 중이면 끝날 때까지 기다림, 같은 판은 한 세션에 두 번까지) */
+    let tn=0;try{tn=parseInt(sessionStorage.getItem('pl_auto_'+j.ver)||'0',10)||0}catch(x){}
+    if(tn<2&&LIVE){const go=()=>{/* 2026-12-11 잠금 창 비밀번호 칸은 적는 중으로 보지 않음 */const a=(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.alk-bg')?null:document.activeElement);if((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||[...document.querySelectorAll('#sheet,#rep')].some(e=>e&&e.offsetParent!==null)){UPDBLINK.on('bUpdNow',j.ver,'적고 있는 것을 마치면 저절로 바뀝니다. 지금 바로 바꾸려면 이 단추를 누르세요.');setTimeout(go,5000);return}
+      try{sessionStorage.setItem('pl_auto_'+j.ver,String(tn+1))}catch(x){}UPDBLINK.on('bUpdNow',j.ver,'지금 받아서 설치하는 중입니다.');$('#upd').dataset.v=j.ver;const ie=instEv;instEv=null;$('#updGo').onclick();instEv=ie};go();return}
+    UPDBLINK.on('bUpdNow',j.ver,'저절로 바꾸기가 막혔습니다. 이 단추를 누르면 지금 바로 바꿉니다.');
+    $('#updT').textContent='새 버전('+j.ver+')이 있습니다. 업데이트하시겠습니까?';$('#upd').style.display='block';$('#upd').dataset.v=j.ver}).catch(()=>{})}
+$('#updNo').onclick=()=>{updSkip=$('#upd').dataset.v||'';$('#upd').style.display='none'};
+$('#updGo').onclick=()=>{$('#updT').textContent='새 버전으로 바꾸는 중입니다. 기록은 그대로 남습니다.';
+  /* ver 0.31: 업데이트 누를 때 바로가기가 없으면 새 팔레트 아이콘으로 함께 만든다 */
+  if(LIVE&&!STANDALONE&&instEv){const e=instEv;instEv=null;let done=false;const fin=()=>{if(done)return;done=true;$('#updGo').onclick()};
+    try{e.prompt();e.userChoice.then(fin,fin)}catch(x){fin()};setTimeout(fin,60000);return}
+  if(!LIVE){location.href=OFFICIAL+(cfg.tok&&!FSM?'#t='+encodeURIComponent(cfg.tok)+(cfg.repo!==REPO_DEF?'&r='+encodeURIComponent(cfg.repo):''):'');return}
+  const go=()=>location.reload();
+  Promise.all(['./','index.html','manifest.json','sw.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>{})))
+   .then(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{}):0)
+   .then(go,go);setTimeout(go,6000)};
+checkUpd(true);setInterval(()=>checkUpd(),10*60000); /* 0.76: 10분마다 확인 → 새 판이면 단추 깜빡임 */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});
+/* ver 0.46: 맨 위 [⟳ 업데이트] = 지금 바로 새 판 확인 → 있으면 ① 받기 N% → ② 설치 N%, 없으면 "최신판입니다" */
+let updNowRun=false;
+function updNowShow(t,p){$('#upd').style.display='block';$('#updT').textContent=t;$('#updGo').style.display='none';$('#updNo').style.display='none';$('#updUb').style.display='block';$('#updB').style.width=Math.max(0,Math.min(100,p))+'%'}
+$('#bUpdNow').onclick=()=>{if(updNowRun){toast('이미 새 판으로 바꾸는 중입니다',4000);return}
+  const b=$('#bUpdNow');b.textContent='⟳ 확인 중…';b.disabled=true;const back=()=>{b.textContent='⟳ 업데이트';b.disabled=false};
+  const base=window.PL_VERURL||(LIVE?location.origin+location.pathname.replace(/[^\/]*$/,''):OFFICIAL);
+  fetch(base+'version.json?ts='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{back();
+    if(!j||!j.ver){toast('새 판을 확인하지 못했습니다. 인터넷을 확인한 뒤 다시 눌러 주세요',7000);return}
+    if(verCmp(j.ver,VER)<=0){UPDBLINK.off('bUpdNow');toast('지금 쓰는 Ver '+VER+'가 최신판입니다',6000);return}
+    if(!LIVE){location.href=OFFICIAL;return}
+    UPDBLINK.on('bUpdNow',j.ver,'지금 받아서 설치하는 중입니다.');
+    updNowRun=true;const fs=['./','index.html','manifest.json','sw.js','version.json'];let n=0;
+    updNowShow('① 새 판 Ver '+j.ver+' 받는 중 0%',0);
+    const fin=()=>{let q=0;const t=setInterval(()=>{q=Math.min(100,q+20);updNowShow('① 새 판 100% 받음 ✔ → ② 설치 중 '+q+'%',q);if(q>=100){clearInterval(t);location.reload()}},150)};
+    let done=false;const once=()=>{if(done)return;done=true;fin()};
+    Promise.all(fs.map(u=>fetch(u+(u.includes('.')?'?ts='+Date.now():''),{cache:'reload'}).catch(()=>{}).then(()=>{n++;const p=Math.round(n*100/fs.length);updNowShow('① 새 판 Ver '+j.ver+' 받는 중 '+p+'%',p)})))
+     .then(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{}):0)
+     .then(once,once);setTimeout(once,8000)}).catch(()=>{back();toast('새 판을 확인하지 못했습니다. 인터넷을 확인한 뒤 다시 눌러 주세요',7000)})};
+
+window.PL={parseVoice,normVoice,view,get pend(){return pend},sync};
+</script>
+</body>
+</html>
