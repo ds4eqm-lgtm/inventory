@@ -1435,7 +1435,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/fireba
 import {
   getFirestore, collection, doc, addDoc, updateDoc, deleteDoc,
   onSnapshot, query, orderBy, limit, limitToLast, writeBatch, deleteField,
-  serverTimestamp, getDocs, getDoc, setDoc
+  serverTimestamp, getDocs, getDoc, setDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
 /* ====================================================================
@@ -1541,6 +1541,20 @@ async function flowCfgGet(){ if(Date.now() - flowLiveAt < 60000) return flowLive
 async function flowHook(h, title, text){
   const r = await fetch(h.u, { method:'POST', headers:{ 'Content-Type':'application/json', 'x-flow-webhook-token': h.t }, body: JSON.stringify({ title, text }) });
   if(!r.ok){ let m = 'HTTP ' + r.status; try{ const j = await r.json(); m = ((j.response||j).error||{}).message || m; }catch(e){} throw new Error(m); } return true; }
+/* 0.48 옛 판(플로우 보내기가 없는 판)을 쓰는 직원 기기에서 고쳐도 빠지지 않게: 재고관리를 열어 둔 기기 아무거나 새 변경 기록을 보면
+   flowSent/<기록 id> 를 먼저 차지한 한 기기만 플로우에 올림 (두 번 올라가지 않음) */
+const flowSeen = new Set(), flowBoot = Date.now();
+async function flowRelay(list){ try{
+  const c = await flowCfgGet(); if(!c || !(c.h||[]).length) return;
+  const ca = c.at && c.at.toDate ? c.at.toDate().getTime() : 0;
+  for(const l of list){ if(!l || flowSeen.has(l.id)) continue; flowSeen.add(l.id);
+    const t = l.createdAt && l.createdAt.toDate ? l.createdAt.toDate().getTime() : Date.now();
+    if(t < flowBoot - 120000 || t < ca || Date.now() - t > 30*60000) continue;
+    const msg = String(l.message||''); if(!msg || msg.startsWith('[야적장 → ') || FLOW_SKIP.some(x=> msg.startsWith(x))) continue;
+    let mine = false;
+    try{ mine = await runTransaction(db, async tx=>{ const r = doc(db,'flowSent', l.id); const s = await tx.get(r); if(s.exists()) return false; tx.set(r, { at: serverTimestamp(), by: userName || '', msg: msg.slice(0,80) }); return true; }); }catch(e){ console.error(e); }
+    if(mine) await window.flowLiveSend(msg, l.author);
+  } }catch(e){ console.error(e); } }
 window.flowLiveSend = async function(msg, by){
   try{ msg = String(msg||''); if(!msg || FLOW_SKIP.some(x=> msg.startsWith(x))) return;
     const c = await flowCfgGet(); if(!c || !(c.h||[]).length) return;
@@ -1838,8 +1852,7 @@ if(!userName) openNameSheet();
 async function addLog(message){
   if(!ADMLOCK.hit()) return;
   try{
-    await addDoc(logsCol, { message, author: userName || '이름없음', createdAt: serverTimestamp() });
-    window.flowLiveSend && window.flowLiveSend(message, userName);
+    await addDoc(logsCol, { message, author: userName || '이름없음', createdAt: serverTimestamp() });  // 0.48 플로우 글은 아래 flowRelay 가 기록을 보고 한 번만 보냄
   }catch(e){ console.error(e); }
 }
 
@@ -1882,7 +1895,7 @@ onSnapshot(query(itemsCol, orderBy('createdAt','asc')), { includeMetadataChanges
 
 onSnapshot(query(logsCol, orderBy('createdAt','asc'), limitToLast(60)), (snap)=>{
   logs = snap.docs.map(d=>({ id:d.id, ...d.data() }));
-  renderLogs();
+  renderLogs(); flowRelay(logs);
 }, (err)=>{ console.error(err); });
 
 function renderLogs(){
@@ -3380,7 +3393,7 @@ function applyDeepCat(){
 }
 
 // 0.5 새 버전 알림: 켤 때 version.json을 보고, 더 새 판이 있으면 왼쪽 위에 알림. [업데이트] 한 번이면 새 판으로 다시 열림 (재고 기록은 그대로)
-const APP_VER = '0.47';  // 0.47 (2026-12-22) 업데이트해도 관리자 비밀번호 다시 묻지 않기, 지문은 비밀번호 바뀜과 상관없이 그대로 (안의 야적장 Ver 0.82도 같음) · 0.46 (2026-12-21) 안의 야적장 화면(Ver 0.81)이 칸을 바꾸면 스스로 플로우 방에 바로 올림, 플로우 글 시각을 늘 한국 시각으로 · 0.45 (2026-12-21) ⚠ 관리자 [📮 플로우 알림 연결] 창: 플로우 웹훅 주소(방마다 하나, 그 방에 글쓰기만 되는 주소)를 넣으면 재고가 바뀌는 그 순간 바꾼 기기에서 바로 그 방(대표님 방 먼저, 실장님 재고방)에 글이 올라감 (실시간) · 0.44 (2026-12-21) 재고 변동 플로우 알림을 대표님께도 (알림봇 메시지·다른 프로젝트 여러 곳) · 0.43 (2026-12-21) 재고 변동(상품 추가·고침·삭제·이동, 야적장 넣음·비움)을 몇 분마다 플로우 실장님 재고방에 글로 올림 (깃허브 Actions, 오늘 변동분부터) · 0.42 (2026-12-21) 안에 들어 있는 야적장 팔레트 배치도를 재고관리 저장소에서 함께 올림 (Ver 0.79, 모든 칸 괄호·기호), 앞으로 둘 중 하나가 바뀌면 둘 다 함께 · 0.41 (2026-12-21) 수량·가격 칸에도 숫자·글자·괄호·특수기호를 넣을 수 있음 (예: 80 (69박스)), 글자 자판으로 열림, 숫자만 넣으면 예전처럼 합계 계산 · 야적장으로 보낼 때 제품명에 괄호가 있어도 번호·생산일자를 바르게 나눔 · 0.40 (2026-12-16) 버전 표기를 'Ver 0.40'처럼 (V 대문자·er 소문자·한 칸 띄움) · 0.39 (2026-12-14) 새 판이 있으면 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡임 (받기·설치를 기다리는 동안, 저절로 바꾸기가 막혔을 때) · 0.38 (2026-12-11) 모든 칸(찾기·품번·수량·날짜·메모) 넓은 글자(전각)를 보통 글자로, 한글 입력기 조합 중에는 칸을 고쳐 쓰지 않음 · 0.36 (2026-12-11) 비밀번호 칸 넓은 글자(전각)·한글 자판 글자를 보통 글자로, 예전 비밀번호도 열림 · 0.37 잠금(관리자 확인) 창이 떠 있어도 저절로 업데이트, % 띠가 잠금 창 위에 보임
+const APP_VER = '0.48';  // 0.48 (2026-12-22) 직원 기기가 옛 판이어도 재고 변경이 플로우에 빠짐없이 올라감 (재고관리를 열어 둔 기기 하나가 기록을 보고 한 번만 올림) · 0.47 (2026-12-22) 업데이트해도 관리자 비밀번호 다시 묻지 않기, 지문은 비밀번호 바뀜과 상관없이 그대로 (안의 야적장 Ver 0.82도 같음) · 0.46 (2026-12-21) 안의 야적장 화면(Ver 0.81)이 칸을 바꾸면 스스로 플로우 방에 바로 올림, 플로우 글 시각을 늘 한국 시각으로 · 0.45 (2026-12-21) ⚠ 관리자 [📮 플로우 알림 연결] 창: 플로우 웹훅 주소(방마다 하나, 그 방에 글쓰기만 되는 주소)를 넣으면 재고가 바뀌는 그 순간 바꾼 기기에서 바로 그 방(대표님 방 먼저, 실장님 재고방)에 글이 올라감 (실시간) · 0.44 (2026-12-21) 재고 변동 플로우 알림을 대표님께도 (알림봇 메시지·다른 프로젝트 여러 곳) · 0.43 (2026-12-21) 재고 변동(상품 추가·고침·삭제·이동, 야적장 넣음·비움)을 몇 분마다 플로우 실장님 재고방에 글로 올림 (깃허브 Actions, 오늘 변동분부터) · 0.42 (2026-12-21) 안에 들어 있는 야적장 팔레트 배치도를 재고관리 저장소에서 함께 올림 (Ver 0.79, 모든 칸 괄호·기호), 앞으로 둘 중 하나가 바뀌면 둘 다 함께 · 0.41 (2026-12-21) 수량·가격 칸에도 숫자·글자·괄호·특수기호를 넣을 수 있음 (예: 80 (69박스)), 글자 자판으로 열림, 숫자만 넣으면 예전처럼 합계 계산 · 야적장으로 보낼 때 제품명에 괄호가 있어도 번호·생산일자를 바르게 나눔 · 0.40 (2026-12-16) 버전 표기를 'Ver 0.40'처럼 (V 대문자·er 소문자·한 칸 띄움) · 0.39 (2026-12-14) 새 판이 있으면 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡임 (받기·설치를 기다리는 동안, 저절로 바꾸기가 막혔을 때) · 0.38 (2026-12-11) 모든 칸(찾기·품번·수량·날짜·메모) 넓은 글자(전각)를 보통 글자로, 한글 입력기 조합 중에는 칸을 고쳐 쓰지 않음 · 0.36 (2026-12-11) 비밀번호 칸 넓은 글자(전각)·한글 자판 글자를 보통 글자로, 예전 비밀번호도 열림 · 0.37 잠금(관리자 확인) 창이 떠 있어도 저절로 업데이트, % 띠가 잠금 창 위에 보임
 //  // 0.33·0.34·0.35 (2026-12-11 지침 51·52·53): [◀ 뒤로 되돌리기]·[앞으로 되돌리기 ▶] 짝, 누르기 전 미리 보기, 알림·기록 연월일 시분초 //  // 0.32 (2026-12-10): 고친 이력(초까지·전→후)·[↶ 직전 취소](분류 상관없이)·[↶ 이 고침 전으로 되돌리기]·[↷ 다시 하기] (지침 50)  // 0.31 (2026-12-10): 비밀번호 창·설정 창에 [👆 지문 추가]  // 0.30 (2026-12-10): 비밀번호 칸 저장·자동 채움·복사 붙여넣기 막기, 관리자 기능은 들어갈 때마다 묻기 (지침 49)
 const VER_URL = 'https://ds4eqm-lgtm.github.io/inventory/version.json';
 function verNum(v){ const p = String(v||'0').split('.'); return [parseInt(p[0])||0, parseInt(p[1])||0]; }
