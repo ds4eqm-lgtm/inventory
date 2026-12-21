@@ -276,7 +276,9 @@ A.botCheck=function(){if(A.botLeft()>0)botScreen()};
 /* 지문 */
 function br(){return root.AdmBio&&root.AdmBio.bioAsk?root.AdmBio:null}
 A.bioG=()=>lg('bio',null);A.bioS=v=>ls('bio',v);
-A.bioOn=()=>{const c=A.cfg(),b=A.bioG();return !!(c&&b&&b.h===c.h)};
+/* 2026-12-22 대표님 지시 (모든 프로그램): 지문은 업데이트·비밀번호 바뀜과 상관없이 그대로 씀. 한 번 켜 둔 지문 기록이 있으면(끄지 않았으면) 언제나 지문으로 열림 */
+A.bioOn=()=>{const c=A.cfg(),b=A.bioG();return !!(c&&b&&!b.off)};
+A.bioFix=()=>{try{const c=A.cfg(),b=A.bioG();if(c&&b&&!b.off&&b.h!==c.h){b.h=c.h;b.re=new Date().toISOString();A.bioS(b)}}catch(e){}};
 A.bioCan=async()=>{try{const b=br();if(b)return b.bioCan()===0;if(root.AdmBioNone)return false;
   return !!(root.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}};
 A.bioAsk=function(enroll){return new Promise(async res=>{const b=br(),nm=A.o.name+' 관리자 확인';
@@ -362,8 +364,8 @@ A.ask=function(what,full){const c=A.cfg();return new Promise(done=>{
     else if(go.disabled&&go.textContent!=='확인 중…'){msg.textContent='';p1.disabled=p2.disabled=go.disabled=false}};
   tick();tm=setInterval(tick,1000);
   const keep=()=>{const v=+q('#alkTrust').value;A.trustS(c.h,v)};
-  const ok=()=>{A.failS({});ss('unlk',c.h);keep();end(true);offerBio()};
-  const bb=q('#alkBio');if(bb){const bio=async()=>{if(A.lockLeft()>0)return;bb.disabled=true;const r=await A.bioAsk(false);bb.disabled=false;if(r.ok){A.failS({});ss('unlk',c.h);keep();end(true);return}if(r.m&&r.m!=='cancel')msg.textContent='지문으로 열지 못했습니다: '+r.m+' (비밀번호로 열어 주세요)'};bb.onclick=bio;setTimeout(bio,300)}
+  const ok=()=>{A.failS({});ss('unlk',c.h);keep();A.bioFix();end(true);offerBio()};
+  const bb=q('#alkBio');if(bb){const bio=async()=>{if(A.lockLeft()>0)return;bb.disabled=true;const r=await A.bioAsk(false);bb.disabled=false;if(r.ok){A.failS({});ss('unlk',c.h);keep();A.bioFix();end(true);return}if(r.m&&r.m!=='cancel')msg.textContent='지문으로 열지 못했습니다: '+r.m+' (비밀번호로 열어 주세요)'};bb.onclick=bio;setTimeout(bio,300)}
   else setTimeout(()=>{if(!p1.disabled)p1.focus()},60);
   const tryGo=async()=>{if(A.lockLeft()>0)return;if(A.rate('pw',5,30)>0){tick();return}const a=A.norm(pv(p1)),b=A.norm(pv(p2)),ra=pv(p1);if(!a||!b){msg.textContent='두 칸 모두 넣어 주세요';return}
     go.disabled=true;go.textContent='확인 중…';const okp=a===b&&await A.match(ra,c);go.textContent='🔓 들어가기';go.disabled=false;
@@ -418,17 +420,29 @@ A.guard=function(map){A.map=Object.assign(A.map||{},map);st();let g=document.get
     e.stopImmediatePropagation();e.preventDefault();const id=b.id;A.need(A.map[id]).then(ok=>{if(!ok)return;const x=document.getElementById(id)||b;pass=x;x.click()})},true)};
 /* 프로그램 전체 잠금 (설정에서 켰을 때만, 함께 쓰는 프로그램은 쓰지 않음) */
 let gating=false;
-A.gate=async function(){const c=A.cfg();if(gating||A._opened||A.o.shared||!c||!c.open||A.ok())return;gating=true;st();
+/* 2026-12-22 대표님 지시 (모든 프로그램): 새 판으로 업데이트되어도 비밀번호를 다시 묻지 않고 예전처럼 들어감.
+   열어 둔 동안 5초마다 "열려 있음(비밀번호 지문 h, 판 번호, 시각)"을 남기고, 새 판으로 다시 켜졌을 때 판 번호가 올라갔고 비밀번호가 같고 10분 안이면 묻지 않음. 같은 판은 예전처럼 물음 */
+A.ver=function(){try{if(A.o.ver){const v=String(A.o.ver()||'');const m=v.match(/(\d+)\.(\d+)(?:\.(\d+))?/);if(m)return m[3]!=null?+m[1]*1e6+ +m[2]*1e3+ +m[3]:+m[2]}
+  let m=String(document.title||'').match(/Ver\s*0\.(\d+)/i);if(m)return +m[1];
+  const el=document.querySelector('[id*=ver],[class*=ver]');m=el&&String(el.textContent||'').match(/Ver\s*0\.(\d+)/i);if(m)return +m[1];
+  m=String(document.body&&document.body.innerText||'').slice(0,4000).match(/Ver\s*0\.(\d+)/i);return m?+m[1]:0}catch(e){return 0}};
+A.UPT=10*60000;
+A.liveW=function(){try{const c=A.cfg();if(!c||!A._opened)return;const v=A.ver();if(v)ls('live',{h:c.h,v,t:Date.now()})}catch(e){}};
+A.updPass=function(){const c=A.cfg(),P=lg('live',null),v=A.ver();if(!c||!P||!v||P.h!==c.h||!(v>+P.v)||!(Date.now()-P.t<A.UPT))return false;
+  A._opened=true;A.bioFix();ls('live',{h:c.h,v:P.v,t:P.t});
+  setTimeout(()=>toast('✔ 새 판 Ver 0.'+(v>=1e6?Math.floor(v/1e3)%1e3+'.'+v%1e3:v)+'으로 바뀌었습니다. 업데이트로 다시 열려 비밀번호를 다시 묻지 않았습니다',9000),1200);return true};
+A.gate=async function(){const c=A.cfg();if(gating||A._opened||A.o.shared||!c||!c.open||A.ok())return;if(A.updPass())return;gating=true;st();
   const cv=document.createElement('div');cv.id='alk-cover';cv.className='alk-bg full';document.body.appendChild(cv);
-  while(!(await A.ask('프로그램 열기',true))){}A._opened=true;cv.remove();gating=false};   /* 한 번 열면 이 창을 닫을 때까지 (다시 열면 또 물음) */
-A.init=function(o){A.o=Object.assign({name:'프로그램',ns:'app',shared:false},o);const gt=()=>{A.gate();setInterval(A.gate,1500)};if(document.body)setTimeout(gt,0);else document.addEventListener('DOMContentLoaded',gt);if(document.body)A.botCheck();else document.addEventListener('DOMContentLoaded',A.botCheck);return A};
+  while(!(await A.ask('프로그램 열기',true))){}A._opened=true;A.liveW();cv.remove();gating=false};   /* 한 번 열면 이 창을 닫을 때까지 (다시 열면 또 물음) */
+A.init=function(o){A.o=Object.assign({name:'프로그램',ns:'app',shared:false},o);const gt=()=>{A.gate();setInterval(A.gate,1500);setInterval(()=>{if(!document.hidden)A.liveW()},5000);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)A.liveW()});root.addEventListener&&root.addEventListener('pagehide',A.liveW)};if(document.body)setTimeout(gt,0);else document.addEventListener('DOMContentLoaded',gt);if(document.body)A.botCheck();else document.addEventListener('DOMContentLoaded',A.botCheck);return A};
 root.ADMLOCK=A;
 })(typeof window!=='undefined'?window:this);
 
 </script>
 <script>
 'use strict';
-const VER='0.81';  // 0.81 (2026-12-21) 야적장 칸을 바꾸면 이 화면이 스스로 플로우 방에 바로 글을 올림 (재고관리 밖에서 열어도, 시각은 한국 시각) · 0.80 (2026-12-21) 야적장 칸에 넣기·고치기·비우기·옮기기·다른 곳으로 보내기를 하면 그 순간 플로우 방(대표님 방, 실장님 재고방)에 글이 올라감 (새로고침 재고관리 Ver 0.45 [📮 플로우 알림 연결]) · 0.79 (2026-12-21) 관리자 칸 수 칸까지 모든 칸 글자 자판(괄호·기호), 새로고침 재고관리 안 야적장 화면도 같은 판으로 함께 올림 · 0.78 (2026-12-21) 모든 칸에 숫자·글자·괄호·특수기호를 넣을 수 있음 (예: 1627 (69박스)), 번호·찾기·생산일자 칸이 처음부터 글자 자판, 생산일자 뒤에 붙인 글자도 저장하고 선입선출은 앞 날짜로 · 0.77 (2026-12-16) 버전 표기를 'Ver 0.77'처럼 (V 대문자·er 소문자·한 칸 띄움) · 0.76 (2026-12-14) 새 판이 있으면 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡임 (받기·설치를 기다리는 동안, 저절로 바꾸기가 막혔을 때) · 0.75 (2026-12-11) 모든 칸(찾기·날짜·번호·메모) 넓은 글자(전각)를 보통 글자로, 한글 입력기 조합 중에는 칸을 고쳐 쓰지 않음 · 0.73 (2026-12-11) 비밀번호 칸 넓은 글자(전각)·한글 자판 글자를 보통 글자로, 예전 비밀번호도 열림 · 0.74 잠금(관리자 확인) 창이 떠 있어도 저절로 업데이트, % 띠가 잠금 창 위에 보임
+const VER='0.82';  // 0.82 (2026-12-22) 업데이트해도 관리자 비밀번호 다시 묻지 않기, 지문은 비밀번호 바뀜과 상관없이 그대로 · 0.81 (2026-12-21) 야적장 칸을 바꾸면 이 화면이 스스로 플로우 방에 바로 글을 올림 (재고관리 밖에서 열어도, 시각은 한국 시각) · 0.80 (2026-12-21) 야적장 칸에 넣기·고치기·비우기·옮기기·다른 곳으로 보내기를 하면 그 순간 플로우 방(대표님 방, 실장님 재고방)에 글이 올라감 (새로고침 재고관리 Ver 0.45 [📮 플로우 알림 연결]) · 0.79 (2026-12-21) 관리자 칸 수 칸까지 모든 칸 글자 자판(괄호·기호), 새로고침 재고관리 안 야적장 화면도 같은 판으로 함께 올림 · 0.78 (2026-12-21) 모든 칸에 숫자·글자·괄호·특수기호를 넣을 수 있음 (예: 1627 (69박스)), 번호·찾기·생산일자 칸이 처음부터 글자 자판, 생산일자 뒤에 붙인 글자도 저장하고 선입선출은 앞 날짜로 · 0.77 (2026-12-16) 버전 표기를 'Ver 0.77'처럼 (V 대문자·er 소문자·한 칸 띄움) · 0.76 (2026-12-14) 새 판이 있으면 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡임 (받기·설치를 기다리는 동안, 저절로 바꾸기가 막혔을 때) · 0.75 (2026-12-11) 모든 칸(찾기·날짜·번호·메모) 넓은 글자(전각)를 보통 글자로, 한글 입력기 조합 중에는 칸을 고쳐 쓰지 않음 · 0.73 (2026-12-11) 비밀번호 칸 넓은 글자(전각)·한글 자판 글자를 보통 글자로, 예전 비밀번호도 열림 · 0.74 잠금(관리자 확인) 창이 떠 있어도 저절로 업데이트, % 띠가 잠금 창 위에 보임
 //  // 0.70·0.71·0.72 (2026-12-11 지침 51·52·53): [◀ 뒤로 되돌리기]·[앞으로 되돌리기 ▶] 짝, 누르기 전 미리 보기, 알림 연월일 시분초 //  // 0.69 (2026-12-10): 고친 이력 초까지, [↶ 직전 취소], [↶ 이 고침 전으로 되돌리기](그 뒤 고침까지 한꺼번에), [↷ 다시 하기] (지침 50) / 0.68: 비밀번호 창·설정 창 [👆 지문 추가] / 0.67: 비밀번호 칸 저장·자동 채움·복사 붙여넣기 막기, 관리자 기능은 들어갈 때마다 (지침 49)
 const ICON_V='045';
 const STANDALONE=(()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}})();
