@@ -442,7 +442,7 @@ root.ADMLOCK=A;
 </script>
 <script>
 'use strict';
-const VER='0.82';  // 0.82 (2026-12-22) 업데이트해도 관리자 비밀번호 다시 묻지 않기, 지문은 비밀번호 바뀜과 상관없이 그대로 · 0.81 (2026-12-21) 야적장 칸을 바꾸면 이 화면이 스스로 플로우 방에 바로 글을 올림 (재고관리 밖에서 열어도, 시각은 한국 시각) · 0.80 (2026-12-21) 야적장 칸에 넣기·고치기·비우기·옮기기·다른 곳으로 보내기를 하면 그 순간 플로우 방(대표님 방, 실장님 재고방)에 글이 올라감 (새로고침 재고관리 Ver 0.45 [📮 플로우 알림 연결]) · 0.79 (2026-12-21) 관리자 칸 수 칸까지 모든 칸 글자 자판(괄호·기호), 새로고침 재고관리 안 야적장 화면도 같은 판으로 함께 올림 · 0.78 (2026-12-21) 모든 칸에 숫자·글자·괄호·특수기호를 넣을 수 있음 (예: 1627 (69박스)), 번호·찾기·생산일자 칸이 처음부터 글자 자판, 생산일자 뒤에 붙인 글자도 저장하고 선입선출은 앞 날짜로 · 0.77 (2026-12-16) 버전 표기를 'Ver 0.77'처럼 (V 대문자·er 소문자·한 칸 띄움) · 0.76 (2026-12-14) 새 판이 있으면 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡임 (받기·설치를 기다리는 동안, 저절로 바꾸기가 막혔을 때) · 0.75 (2026-12-11) 모든 칸(찾기·날짜·번호·메모) 넓은 글자(전각)를 보통 글자로, 한글 입력기 조합 중에는 칸을 고쳐 쓰지 않음 · 0.73 (2026-12-11) 비밀번호 칸 넓은 글자(전각)·한글 자판 글자를 보통 글자로, 예전 비밀번호도 열림 · 0.74 잠금(관리자 확인) 창이 떠 있어도 저절로 업데이트, % 띠가 잠금 창 위에 보임
+const VER='0.83';  // 0.83 (2026-12-22) 야적장 칸을 넣고·고치고·비우고·옮기고·되돌린 것이 새로고침 재고관리 변경 기록·고친 이력에도 같은 글로 남음 (두 이력이 서로 맞음) · 0.82 (2026-12-22) 업데이트해도 관리자 비밀번호 다시 묻지 않기, 지문은 비밀번호 바뀜과 상관없이 그대로 · 0.81 (2026-12-21) 야적장 칸을 바꾸면 이 화면이 스스로 플로우 방에 바로 글을 올림 (재고관리 밖에서 열어도, 시각은 한국 시각) · 0.80 (2026-12-21) 야적장 칸에 넣기·고치기·비우기·옮기기·다른 곳으로 보내기를 하면 그 순간 플로우 방(대표님 방, 실장님 재고방)에 글이 올라감 (새로고침 재고관리 Ver 0.45 [📮 플로우 알림 연결]) · 0.79 (2026-12-21) 관리자 칸 수 칸까지 모든 칸 글자 자판(괄호·기호), 새로고침 재고관리 안 야적장 화면도 같은 판으로 함께 올림 · 0.78 (2026-12-21) 모든 칸에 숫자·글자·괄호·특수기호를 넣을 수 있음 (예: 1627 (69박스)), 번호·찾기·생산일자 칸이 처음부터 글자 자판, 생산일자 뒤에 붙인 글자도 저장하고 선입선출은 앞 날짜로 · 0.77 (2026-12-16) 버전 표기를 'Ver 0.77'처럼 (V 대문자·er 소문자·한 칸 띄움) · 0.76 (2026-12-14) 새 판이 있으면 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡임 (받기·설치를 기다리는 동안, 저절로 바꾸기가 막혔을 때) · 0.75 (2026-12-11) 모든 칸(찾기·날짜·번호·메모) 넓은 글자(전각)를 보통 글자로, 한글 입력기 조합 중에는 칸을 고쳐 쓰지 않음 · 0.73 (2026-12-11) 비밀번호 칸 넓은 글자(전각)·한글 자판 글자를 보통 글자로, 예전 비밀번호도 열림 · 0.74 잠금(관리자 확인) 창이 떠 있어도 저절로 업데이트, % 띠가 잠금 창 위에 보임
 //  // 0.70·0.71·0.72 (2026-12-11 지침 51·52·53): [◀ 뒤로 되돌리기]·[앞으로 되돌리기 ▶] 짝, 누르기 전 미리 보기, 알림 연월일 시분초 //  // 0.69 (2026-12-10): 고친 이력 초까지, [↶ 직전 취소], [↶ 이 고침 전으로 되돌리기](그 뒤 고침까지 한꺼번에), [↷ 다시 하기] (지침 50) / 0.68: 비밀번호 창·설정 창 [👆 지문 추가] / 0.67: 비밀번호 칸 저장·자동 채움·복사 붙여넣기 막기, 관리자 기능은 들어갈 때마다 (지침 49)
 const ICON_V='045';
 const STANDALONE=(()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}})();
@@ -540,11 +540,16 @@ async function flowTell(m){try{m=String(m||'');if(!m)return;const {F,db}=await i
   const title=('재고 변동 · '+who+' · '+w).slice(0,200),text=(m+'\n\n'+w+' · '+who+'\n새로고침 재고관리: https://ds4eqm-lgtm.github.io/inventory/').slice(0,9900);
   for(const h of flowC.h){try{const r=await fetch(h.u,{method:'POST',headers:{'Content-Type':'application/json','x-flow-webhook-token':h.t},body:JSON.stringify({title,text})});if(!r.ok)throw new Error('HTTP '+r.status)}catch(e){bad.push(h.n+': '+e.message)}}
   F.setDoc(F.doc(db,'settings','flowStatus'),{msg:bad.length?'⚠ 보내기 실패 '+bad.join(' / '):'✔ 보냄: '+m.slice(0,60),at:F.serverTimestamp()}).catch(()=>{})}catch(e){console.error(e)}}
+/* 0.83 야적장 칸을 넣고·고치고·비우고·옮긴 것도 새로고침 재고관리 "변경 기록"·"고친 이력"에 같은 글로 남김 (두 이력이 서로 맞게).
+   flowSent/<기록 id> 를 먼저 적어 두어 재고관리 화면이 플로우에 한 번 더 올리지 않게 함 */
+async function yardLog(m){try{const {F,db}=await invDb();const r=F.doc(F.collection(db,'logs')),by=cfg.name||'이름없음';
+  await F.setDoc(F.doc(db,'flowSent',r.id),{at:F.serverTimestamp(),by,msg:String(m).slice(0,80)});
+  await F.setDoc(r,{message:m,author:by,createdAt:F.serverTimestamp(),yard:true})}catch(e){console.error(e)}flowTell(m)}
 function flowOp(op){try{const D=view(),old=op.c?D.cells[op.c]:null;
-  if(op.a==='set')flowTell((old?'[야적장 고침] ':'[야적장 넣음] ')+cname(op.c)+(old?' : '+vtxt(old)+' → ':' ← ')+vtxt(op.v));
-  else if(op.a==='del'&&!op.dest&&old)flowTell('[야적장 비움] '+cname(op.c)+' : '+vtxt(old));
-  else if(op.a==='move'&&old)flowTell('[야적장 칸 옮김] '+vtxt(old)+' : '+cname(op.c)+' → '+cname(op.to));
-  else if(op.a==='undo')flowTell('[야적장 되돌리기] '+cname(op.c)+' → '+vtxt(op.v))}catch(e){}}
+  if(op.a==='set')yardLog((old?'[야적장 고침] ':'[야적장 넣음] ')+cname(op.c)+(old?' : '+vtxt(old)+' → ':' ← ')+vtxt(op.v));
+  else if(op.a==='del'&&!op.dest&&old)yardLog('[야적장 비움] '+cname(op.c)+' : '+vtxt(old));
+  else if(op.a==='move'&&old)yardLog('[야적장 칸 옮김] '+vtxt(old)+' : '+cname(op.c)+' → '+cname(op.to));
+  else if(op.a==='undo')yardLog('[야적장 되돌리기] '+cname(op.c)+' → '+vtxt(op.v))}catch(e){}}
 function push(op){if(!ADMLOCK.hit())return;flowOp(op);op.id=uid();op.t=Date.now();op.by=cfg.name||'';pend.push(op);sv('pend',pend);render();sync(true)}
 function bar(){const b=$('#bar');if(FSM===null&&!data){b.className='';b.textContent='불러오는 중';return}if(!cfg.tok&&!FSM){b.className='err';b.textContent='기록을 옮기는 중';return}
   let t;if(st.k==='err')t=(st.code==='net'?'인터넷 없음':'확인 필요')+(pend.length?' · 올릴 것 '+pend.length+'개 보관 중':'');
