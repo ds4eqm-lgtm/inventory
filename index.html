@@ -95,6 +95,8 @@ header h1{
 .app-ico{width:34px;height:34px;border-radius:8px;flex:none;display:block;box-shadow:0 1px 4px rgba(0,0,0,.35);}
 .sync-time{font-size:12px;margin-top:3px;color:#9FE3B4;font-weight:600;}
 .sync-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+@media (max-width:700px){.header-top{flex-wrap:wrap}.header-top .title-wrap{flex:1 1 100%}.top-right{flex:1 1 100%;align-items:stretch;min-width:0;max-width:100%}.top-right .tr-row{min-width:0;max-width:100%}.top-right .tr-row{justify-content:flex-end}.tr-sync{flex:1 1 100%}.tr-sync .sync-time{flex:1 1 100%}.top-right .user-chip{align-self:flex-end}}
+.tr-sync{gap:6px;justify-content:flex-end}.tr-sync .sync-time{margin-top:0;text-align:right}.tr-sync .sync-btn{margin-top:0;font-size:13px;padding:5px 12px;white-space:nowrap}
 .top-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none;align-self:flex-start;}
 .top-right .tr-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .top-right .upd-now{margin:0;font-size:13px;padding:5px 12px;white-space:nowrap;}
@@ -895,7 +897,7 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
   "⚠ 저장하지 않고 닫으려고 합니다" + 고친 것 N가지와 이름(전 → 후) + [돌아가기] [저장하지 않고 그냥 닫기] [💾 저장하고 닫기].
   고치는 즉시 저장되는 창(저장 단추가 없는 창)에는 뜨지 않습니다. 창(브라우저·앱)을 통째로 닫거나 새로 고칠 때도
   고친 칸이 남아 있으면 브라우저의 "나가시겠습니까?" 물음이 뜹니다.
-  끼워 넣기: </head> 바로 앞에 이 <script> 한 덩어리. 칸에 data-nosw를 붙이면 그 칸은 셈하지 않습니다.
+  끼워 넣기: head 끝(닫는 head 태그 바로 앞)에 script 한 덩어리 (inject.py). 칸에 data-nosw를 붙이면 그 칸은 셈하지 않습니다.
   SAVEWARN.dirty() = 지금 저장 안 한 고친 칸 수, SAVEWARN.pass(fn) = 물음 없이 fn 실행. */
 (function(){if(window.SAVEWARN)return;
 var base=new WeakMap(),pass=false,shown=false;
@@ -911,7 +913,7 @@ function fields(root){return Array.prototype.filter.call(root.querySelectorAll('
   if(/^(hidden|file|button|submit|reset|search|image|range|color)$/.test(ty))return false;if(e.disabled||e.readOnly)return false;
   var k=(e.id||'')+' '+(e.name||'')+' '+(e.placeholder||'');if(/search|srch|find|filter|찾기|검색|거르기/i.test(k))return false;return true})}
 function val(e){if(e.type==='checkbox'||e.type==='radio')return e.checked?'1':'0';if(e.tagName==='SELECT'){return e.multiple?Array.prototype.map.call(e.selectedOptions,function(o){return o.value}).join(','):e.value}return e.value}
-function show(e,v){if(e.type==='checkbox'||e.type==='radio')return v==='1'?'켬':'끔';if(e.type==='password'||/(^|\s)alk-pw(\s|$)/.test(e.className||''))return '●●●';
+function show(e,v){if(e.type==='checkbox'||e.type==='radio')return v==='1'?'켬':'끔';if(e.type==='password'||/(^|\s)alk-pw(\s|$)/.test(e.className||'')||(e.dataset&&e.dataset.pwg)||(e.style&&e.style.webkitTextSecurity&&e.style.webkitTextSecurity!=='none')||/pw|pass|비밀번호/i.test((e.id||'')+' '+(e.name||'')+' '+(e.autocomplete||'')))return v===''?'(빈 칸)':'●●●';
   if(e.tagName==='SELECT'){for(var i=0;i<e.options.length;i++)if(e.options[i].value===v)return e.options[i].text}v=String(v);return v===''?'(빈 칸)':(v.length>18?v.slice(0,18)+'…':v)}
 var seenV=new WeakMap();/* 숨었다가 다시 보이는 창(같은 칸을 다시 쓰는 창)은 다시 보일 때의 값을 처음 값으로 삼음 */
 function snap(){var a=document.querySelectorAll('input,select,textarea');for(var i=0;i<a.length;i++){var e=a[i],v=e.getClientRects().length>0;if(!base.has(e)||(v&&!seenV.get(e)))base.set(e,val(e));seenV.set(e,v)}}
@@ -950,11 +952,86 @@ document.addEventListener('click',function(e){if(pass||shown||e.target.closest&&
   var b=t.closest&&t.closest('button,input[type=button],input[type=submit],[role=button],a');
   if(b&&isSave(b)){var o0=rootOf(b);if(o0)setTimeout(function(){fields(o0.root).forEach(function(f){base.set(f,val(f))})},0);return}
   if(b&&isClose(b)){var o=rootOf(b);if(!o||!changed(o.root).length)return;e.preventDefault();e.stopImmediatePropagation();ask(o,function(){b.click()});return}
-  if(!b&&t.nodeType===1){var cs=getComputedStyle(t);if(cs.position==='fixed'||t.tagName==='DIALOG'){var kids=Array.prototype.filter.call(t.children,function(c){return c.querySelector('input,select,textarea')});var r=kids.length===1&&!Array.prototype.some.call(t.children,function(c){return /^(INPUT|SELECT|TEXTAREA)$/.test(c.tagName)})?rootsIn(t).filter(function(o){return o.root===t||t.contains(o.root)}):[];if(r.length){e.preventDefault();e.stopImmediatePropagation();ask(r[r.length-1],function(){t.click()})}}}},true);
+  if(!b&&t.nodeType===1){var cs=getComputedStyle(t);if(cs.position==='fixed'||t.tagName==='DIALOG'){var kids=Array.prototype.filter.call(t.children,function(c){return c.querySelector('input,select,textarea')});var r=kids.length===1&&!Array.prototype.some.call(t.children,function(c){return /^(INPUT|SELECT|TEXTAREA)$/.test(c.tagName)})?rootsIn(t).filter(function(o){return o.root===t||t.contains(o.root)}):[];if(r.length){e.preventDefault();e.stopImmediatePropagation();ask(r[r.length-1],function(){try{t.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}));t.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true}));t.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true}));t.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,cancelable:true}))}catch(x){}t.click()})}}}},true);
 document.addEventListener('keydown',function(e){if(pass||shown||e.key!=='Escape')return;var o=topDirty();if(!o)return;e.preventDefault();e.stopImmediatePropagation();
-  ask(o,function(){var ev=new KeyboardEvent('keydown',{key:'Escape',code:'Escape',keyCode:27,which:27,bubbles:true,cancelable:true});(document.activeElement||document.body).dispatchEvent(ev)})},true);
+  ask(o,function(){var ev=new KeyboardEvent('keydown',{key:'Escape',code:'Escape',keyCode:27,which:27,bubbles:true,cancelable:true});(document.activeElement||document.body).dispatchEvent(ev);/* Esc로 닫히지 않는 창은 그 창의 [닫기]를 대신 누름 */setTimeout(function(){if(!o.root.isConnected||!vis(o.root))return;var cs=Array.prototype.filter.call(o.root.querySelectorAll('button,input[type=button],[role=button],a'),function(b){return isClose(b)&&vis(b)});if(cs.length)redo(function(){cs[cs.length-1].click()})},80)})},true);
 window.addEventListener('beforeunload',function(e){if(pass||window.SAVEWARN.off)return;if(topDirty()){e.preventDefault();e.returnValue='저장하지 않은 것이 있습니다';return e.returnValue}});
 window.SAVEWARN={passing:function(){return pass},dirty:function(){var r=rootsIn(document.body),n=0;r.forEach(function(o){n+=changed(o.root).length});return n},pass:function(fn){redo(fn)},off:false,ask:function(root,save,close){ask({root:root,save:save},close)}};
+})();
+</script>
+<script>/*BTNPLACE 공통 단추 자리 (2026-12-24, 대표님 모든 프로그램, 단추 자리 통일 기준 1판)
+  [윗줄 오른쪽] 프로그램마다 다른 단추 … | [✕ 앱 닫기] [동기화 표시 + ⟳ 지금 다시 동기화] [📌 바탕화면 바로가기] [⟳ 업데이트](맨 오른쪽 모서리)
+  [창 아래 줄] [🗑 지우기 등 위험한 단추](맨 왼쪽) … 다른 단추 … [💾 저장] [닫기 ✕](맨 오른쪽 모서리)
+  [물음 창(예: 저장 안 함 경고)]은 그대로 둡니다: [돌아가기] … [권하는 단추](맨 오른쪽).
+  이 부품이 하는 일 (원래 단추를 지우거나 새로 만들지 않고, 같은 줄 안에서 자리만 바꿉니다. 누를 때 하는 일은 그대로):
+   1) 윗줄: 업데이트·바탕화면 바로가기·동기화·앱 닫기 단추가 같은 줄에 있으면 위 순서로 맞춥니다.
+   2) 창 아래 줄: 단추만 늘어선 줄에 [저장]과 [닫기]가 함께 있으면 지우기 → 그 밖 → 저장 → 닫기 순서로 맞춥니다.
+   3) 키보드(PC): Esc = 맨 위 창의 [닫기], Ctrl+S = 맨 위 창의 [저장] (저장 안 함 경고 부품과 함께 동작).
+   4) 설명(지침 32)이 없는 공통 단추에 자세한 설명(data-tip)을 붙입니다.
+  끼워 넣기: head 닫는 태그 바로 앞에 이 <script> 한 덩어리 (같은 폴더 inject.py 파일경로). 줄에 data-nobp를 붙이면 그 줄은 손대지 않습니다. */
+(function(){if(window.BTNPLACE)return;
+function txt(b){return (b.innerText||b.textContent||b.value||'').replace(/\s+/g,' ').trim()}
+function vis(e){if(!e||!e.isConnected)return false;var r=e.getClientRects();if(!r.length)return false;var s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'}
+var BTN='button,input[type=button],input[type=submit],[role=button],a.btn';
+var K={
+ upd:function(t){return t.length<=24&&/업데이트|새 판/.test(t)&&!/엔진|기록|내역|확인 안|끄기/.test(t)},
+ sc:function(t){return t.length<=24&&/바탕화면\s*바로가기|바로가기 고르기/.test(t)&&!/이 분류|구역/.test(t)},
+ sync:function(t){return t.length<=20&&(/지금 다시 동기화/.test(t)||/^⟳?\s*동기화(하기)?$/.test(t))},
+ exit:function(t){return t.length<=14&&/^(✕|×)?\s*(앱 닫기|프로그램 닫기|프로그램 끝내기)$/.test(t)}};
+var TOP=['exit','sync','sc','upd'];
+var TIP={upd:'[⟳ 업데이트] 누르면 지금 바로 새 판이 있는지 확인합니다. 새 판이 있으면 묻지 않고 받기 N% → 설치 N%로 바꾸고, 쓰던 기록은 그대로 남습니다. 최신이면 "최신판입니다"라고 알려 줍니다. 새 판이 나왔는데 아직 설치하지 못했으면 이 단추가 깜빡입니다. 모든 대표님 프로그램에서 이 단추는 윗줄 맨 오른쪽 모서리에 있습니다.',
+ sc:'[📌 바탕화면 바로가기] 누르면 컴퓨터(모바일 폰) 켤 때 같이 시작, 시작 화면 고정, 작업 표시줄(홈 화면) 고정, 바탕화면 바로가기 가운데 원하는 것을 체크해 고릅니다. 모든 대표님 프로그램에서 [⟳ 업데이트] 바로 왼쪽에 있습니다.',
+ sync:'[⟳ 지금 다시 동기화] 다른 기기(PC·모바일 폰)에서 고친 내용을 지금 바로 받아 오고, 이 기기에서 고친 것을 올립니다. 누를 때마다 옆의 동기화 시각이 초 단위로 바뀝니다. 모든 대표님 프로그램에서 [📌 바탕화면 바로가기] 바로 왼쪽에 있습니다.',
+ exit:'[✕ 앱 닫기] 하던 일을 저장하고 프로그램을 닫습니다. 저장하지 않은 것이 있으면 먼저 물어봅니다.',
+ save:'[💾 저장] 이 창에서 고친 것을 저장합니다. 모든 대표님 프로그램에서 창 아래 줄 [닫기] 바로 왼쪽에 있습니다. PC에서는 Ctrl+S로도 저장됩니다.',
+ close:'[닫기] 이 창을 닫습니다. 저장하지 않은 것이 있으면 먼저 물어봅니다. 모든 대표님 프로그램에서 창의 오른쪽 위·오른쪽 아래 모서리에 있습니다. PC에서는 Esc로도 닫힙니다.'};
+function kind(b){var t=txt(b);for(var i=0;i<TOP.length;i++)if(K[TOP[i]](t))return TOP[i];return null}
+var SAVE=/저장|^\s*💾|^\s*(적용|확인하고 저장)\s*$/,NOTSAVE=/들은 말|PDF|내려받|다운로드|사진 저장|모바일 폰에 저장|저장소|저장할 곳|백업|되돌리|저장하지 않고|저장 안|저장하고 닫기/;
+var CLOSE=/^\s*(✕|×|✖)?\s*(닫기|창 닫기|취소|돌아가기|그만두기)\s*(✕|×|✖)?\s*$|^\s*(✕|×|✖)\s*$/;
+var DANGER=/지우기|삭제|버리기|없애기|🗑/;
+function isSave(b){var t=txt(b);return t.length<=24&&SAVE.test(t)&&!NOTSAVE.test(t)}
+function isClose(b){var t=txt(b);return t.length<=14&&CLOSE.test(t)}
+function isDanger(b){var t=txt(b);return t.length<=24&&DANGER.test(t)&&!isSave(b)}
+/* 같은 부모 안에서 els가 차지한 자리들에 want 순서대로 다시 넣기 (다른 것은 그대로) */
+function reslot(els,want){var same=true;for(var i=0;i<els.length;i++)if(els[i]!==want[i]){same=false;break}if(same)return false;
+ var marks=els.map(function(e){var m=document.createComment('bp');e.parentNode.insertBefore(m,e);return m});
+ want.forEach(function(e,i){marks[i].parentNode.replaceChild(e,marks[i])});return true}
+function inPop(e){return !!(e.closest&&e.closest('.sw-bg,[data-nobp]'))}
+function tip(b,k){if(!b.hasAttribute('data-tip')&&!b.hasAttribute('title'))b.setAttribute('data-tip',TIP[k])}
+function topRow(){var all=document.querySelectorAll(BTN),by=new Map();
+ for(var i=0;i<all.length;i++){var b=all[i];if(inPop(b))continue;var k=kind(b);if(!k)continue;tip(b,k);
+  var p=b.parentNode;if(!by.has(p))by.set(p,[]);by.get(p).push({b:b,k:k})}
+ by.forEach(function(list,p){if(list.length<2)return;var seen={};list=list.filter(function(o){if(seen[o.k])return false;seen[o.k]=1;return true});
+  var els=list.map(function(o){return o.b});var want=list.slice().sort(function(a,b){return TOP.indexOf(a.k)-TOP.indexOf(b.k)}).map(function(o){return o.b});
+  if(reslot(els,want))moved++})}
+function footers(){var bs=document.querySelectorAll(BTN),ps=[];
+ for(var i=0;i<bs.length;i++){var p=bs[i].parentNode;if(p&&ps.indexOf(p)<0&&!inPop(bs[i]))ps.push(p)}
+ ps.forEach(function(p){if(p.closest&&p.closest('[data-nobp]'))return;var kids=Array.prototype.filter.call(p.children,function(c){return c.nodeType===1&&getComputedStyle(c).display!=='none'&&!/^(SCRIPT|STYLE|BR)$/.test(c.tagName)});
+  if(kids.length<2||kids.length>8)return;if(!kids.every(function(c){return c.matches(BTN)}))return;
+  var sv=kids.filter(isSave),cl=kids.filter(isClose);if(!sv.length||!cl.length)return;
+  sv.forEach(function(b){tip(b,'save')});cl.forEach(function(b){tip(b,'close')});
+  var all=Array.prototype.filter.call(p.children,function(c){return c.nodeType===1&&c.matches(BTN)});
+  function rank(b){return isDanger(b)?0:isSave(b)?2:isClose(b)?3:1}
+  var want=all.map(function(b,i){return {b:b,i:i}}).sort(function(a,c){return rank(a.b)-rank(c.b)||a.i-c.i}).map(function(o){return o.b});
+  if(reslot(all,want))moved++})}
+var moved=0,busy=false,qd=0;
+function run(){if(busy)return;busy=true;try{topRow();footers()}catch(e){}finally{busy=false}}
+function later(){if(qd)return;qd=setTimeout(function(){qd=0;run()},500)}
+function start(){run();try{new MutationObserver(function(ms){if(busy)return;for(var i=0;i<ms.length;i++){if(ms[i].addedNodes.length||ms[i].type==='attributes'){later();return}}}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class','hidden','open']})}catch(e){}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+/* 맨 위에 떠 있는 창 찾기 */
+function pops(){var out=[],a=document.querySelectorAll('dialog[open],[role=dialog],[role=alertdialog],body *');
+ for(var i=0;i<a.length;i++){var e=a[i];if(e.tagName==='SCRIPT'||e.tagName==='STYLE')continue;var s=getComputedStyle(e);
+  if((e.tagName==='DIALOG'&&e.open)||((s.position==='fixed')&&e.querySelector(BTN)&&e.offsetWidth>120&&e.offsetHeight>80))if(vis(e)&&!e.closest('.sw-bg'))out.push(e)}
+ out.sort(function(x,y){var zx=+getComputedStyle(x).zIndex||0,zy=+getComputedStyle(y).zIndex||0;return zx-zy||(x.compareDocumentPosition(y)&4?-1:1)});
+ return out}
+function find(root,f){var bs=root.querySelectorAll(BTN),r=null;for(var i=0;i<bs.length;i++)if(vis(bs[i])&&f(bs[i]))r=bs[i];return r}
+window.addEventListener('keydown',function(e){if(e.defaultPrevented)return;if(document.querySelector('.sw-bg'))return;
+ if(e.key==='Escape'){var p=pops();for(var i=p.length-1;i>=0;i--){var c=find(p[i],isClose);if(c){e.preventDefault();c.click();return}}}
+ else if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&(e.key==='s'||e.key==='S'||e.key==='ㄴ')){var q=pops(),b=null;for(var j=q.length-1;j>=0&&!b;j--)b=find(q[j],isSave);
+  if(!b){var all=Array.prototype.filter.call(document.querySelectorAll(BTN),function(x){return vis(x)&&isSave(x)&&!inPop(x)});if(all.length===1)b=all[0]}
+  if(b){e.preventDefault();b.click()}}},false);
+window.BTNPLACE={run:run,moved:function(){return moved},ver:1};
 })();
 </script>
 </head>
@@ -970,8 +1047,8 @@ window.SAVEWARN={passing:function(){return pass},dirty:function(){var r=rootsIn(
 <div class="upd-bar" id="updBar"><span id="updText">새 버전이 있습니다. 업데이트하시겠습니까?</span><button type="button" id="updGo">업데이트</button><button type="button" id="updLater">나중에</button><div class="ub" id="updUb" style="display:none"><i id="updB"></i></div></div>
 <header>
   <div class="header-top">
-    <div class="title-wrap"><h1 class="h1-ver"><img class="app-ico" id="appIco" src="icon-192.png?v=24" alt="INVENTORY" title="새로고침 재고관리 아이콘 (INVENTORY / 인벤토리, 재고). 모바일 폰 홈 화면·PC 바탕화면 아이콘도 이 그림입니다"><span class="status-dot" id="statusDot"></span><span class="ver-tag">Ver 0.51</span><span data-lbl="title">새로고침 재고관리</span></h1><div class="sync-line"><span class="sync-time" id="syncTime">동기화 중…</span><button type="button" class="sync-btn" id="btnSync" title="지금 최신 자료로 다시 맞추기">⟳ 동기화</button></div></div>
-    <div class="top-right"><div class="tr-row"><button type="button" class="sync-btn upd-now sc-now" id="btnInst" title="누르면 &quot;설치하시겠습니까?&quot;를 묻고, 컴퓨터(모바일 폰) 켤 때 같이 시작 · 시작 화면 고정 · 작업 표시줄 고정 · 바탕화면 바로가기 가운데 원하는 것을 체크로 골라 한 번에 만듭니다. 이미 있으면 새 아이콘으로 바꿉니다">📌 바탕화면 바로가기</button><button type="button" class="sync-btn upd-now" id="btnUpdNow" title="지금 바로 새 판이 있는지 보고, 있으면 받아서 바꿉니다 (재고 기록은 그대로)">⟳ 업데이트</button></div><button type="button" class="user-chip empty" id="userChip">이름 정하기</button></div>
+    <div class="title-wrap"><h1 class="h1-ver"><img class="app-ico" id="appIco" src="icon-192.png?v=24" alt="INVENTORY" title="새로고침 재고관리 아이콘 (INVENTORY / 인벤토리, 재고). 모바일 폰 홈 화면·PC 바탕화면 아이콘도 이 그림입니다"><span class="status-dot" id="statusDot"></span><span class="ver-tag">Ver 0.51</span><span data-lbl="title">새로고침 재고관리</span></h1></div>
+    <div class="top-right"><div class="tr-row"><div class="sync-line tr-sync"><span class="sync-time" id="syncTime">동기화 중…</span><button type="button" class="sync-btn" id="btnSync" title="지금 최신 자료로 다시 맞추기">⟳ 지금 다시 동기화</button></div><button type="button" class="sync-btn upd-now sc-now" id="btnInst" title="누르면 &quot;설치하시겠습니까?&quot;를 묻고, 컴퓨터(모바일 폰) 켤 때 같이 시작 · 시작 화면 고정 · 작업 표시줄 고정 · 바탕화면 바로가기 가운데 원하는 것을 체크로 골라 한 번에 만듭니다. 이미 있으면 새 아이콘으로 바꿉니다">📌 바탕화면 바로가기</button><button type="button" class="sync-btn upd-now" id="btnUpdNow" title="지금 바로 새 판이 있는지 보고, 있으면 받아서 바꿉니다 (재고 기록은 그대로)">⟳ 업데이트</button></div><button type="button" class="user-chip empty" id="userChip">이름 정하기</button></div>
   </div>
   <div class="online-row" id="onlineRow">지금 접속 중: 확인 중…</div>
   <div class="summary-row">
@@ -1557,7 +1634,7 @@ const trashCol = collection(db, 'trash');
 // 0.4 야적장 칸 위치·숨김 (settings/yard), 바꾸기 전 모습은 undo에 남김
 let yardCfg = null, yardCur = { afterCat:'__top', hidden:false };
 let yardPosDone = false;
-const PAL_URL = 'https://ds4eqm-lgtm.github.io/inventory/pallet/?v=0.85';  // 0.42 재고관리와 함께 올리는 야적장 화면 (기록은 같은 곳, 출입증 없음)
+const PAL_URL = 'https://ds4eqm-lgtm.github.io/inventory/pallet/?v=0.86';  // 0.42 재고관리와 함께 올리는 야적장 화면 (기록은 같은 곳, 출입증 없음)
 let palKey = null, palKeyReady = false, yardFr = null, yardWait = null;
 function palLocalTok(){ try{ const c = JSON.parse(localStorage.getItem('pl1_cfg') || 'null'); return c && c.tok ? String(c.tok) : null; }catch(e){ return null; } }
 function palEnc(t){ return btoa(t.split('').reverse().join('')); }
@@ -2007,15 +2084,14 @@ setStatus(navigator.onLine);
 
 // 0.5 동기화 시각: 서버와 실시간으로 맞물려 있으면 지금 시각을, 끊기면 마지막으로 맞춘 시각과 "연결 끊김"을 보여 준다
 let syncLive = false, syncAt = 0;
-function fmtSync(t){ const d = new Date(t), h = d.getHours(); return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시 ${d.getMinutes()}분`; }
+function fmtSync(t){ const d = new Date(t), h = d.getHours(), p2 = n => String(n).padStart(2,'0'); return `${h < 12 ? '오전' : '오후'} ${p2(h % 12 || 12)}시 ${p2(d.getMinutes())}분 ${p2(d.getSeconds())}초`; }  // 0.53 지침 48: 초까지
 function showSync(){
   const el = document.getElementById('syncTime'); if(!el) return;
   const live = syncLive && navigator.onLine;
-  if(live) syncAt = Date.now();
-  el.textContent = syncAt ? fmtSync(syncAt) + (live ? ' 동기화됨' : ' 동기화됨 · 지금은 연결 끊김') : '동기화 중…';
+  el.textContent = syncAt ? (live ? '✔ 동기화 완료 · 실시간 연결됨 · ' : '마지막 동기화 · 지금은 연결 끊김 · ') + fmtSync(syncAt) : '동기화 중…';
   el.className = 'sync-time' + (live ? '' : ' off');
 }
-function markSync(snap){ syncLive = !(snap && snap.metadata && snap.metadata.fromCache); showSync(); }
+function markSync(snap){ syncLive = !(snap && snap.metadata && snap.metadata.fromCache); if(syncLive && navigator.onLine) syncAt = Date.now(); showSync(); }
 function syncLost(err){ console.error(err); syncLive = false; showSync(); }
 setInterval(showSync, 15000);
 window.addEventListener('online', showSync);
@@ -3563,7 +3639,8 @@ function applyDeepCat(){
 }
 
 // 0.5 새 버전 알림: 켤 때 version.json을 보고, 더 새 판이 있으면 왼쪽 위에 알림. [업데이트] 한 번이면 새 판으로 다시 열림 (재고 기록은 그대로)
-const APP_VER = '0.52';  // 0.52 (2026-12-24) 저장하지 않고 닫으려 하면 "⚠ 저장하지 않고 닫으려고 합니다" 창 (고친 것 N가지·이름, [돌아가기] [저장하지 않고 그냥 닫기] [💾 저장하고 닫기]), 안의 야적장 Ver 0.85도 같음 · 0.51 (2026-12-23) 상품 추가·수정 창의 렉 번호·주차장 렉 번호 목록 맨 아래 [➕ 추가 (직접 적기)]: 목록에 없는 번호·이름(예: 41, A-3, 벽쪽)을 적어 더하면 모든 기기 목록에 함께 보이고 변경 기록에 남음 · 0.50 (2026-12-23) 제품명 찾기 칸(🔍 돋보기)을 화면 맨 위에 늘 붙여 둠: 아래로 얼마나 내려가 있든 숨지 않고, 찾으면 목록 맨 앞으로 옮겨 결과를 보여 줌, [✕]로 찾기 지우기 · 0.49 (2026-12-22) 야적장(Ver 0.83) 칸을 넣고·고치고·비우고·옮긴 것도 변경 기록·고친 이력에 함께 나옴 (야적장 이력과 서로 맞음), 야적장 줄은 [야적장 고친 이력에서 되돌리기 열기] · 0.48 (2026-12-22) 직원 기기가 옛 판이어도 재고 변경이 플로우에 빠짐없이 올라감 (재고관리를 열어 둔 기기 하나가 기록을 보고 한 번만 올림) · 0.47 (2026-12-22) 업데이트해도 관리자 비밀번호 다시 묻지 않기, 지문은 비밀번호 바뀜과 상관없이 그대로 (안의 야적장 Ver 0.82도 같음) · 0.46 (2026-12-21) 안의 야적장 화면(Ver 0.81)이 칸을 바꾸면 스스로 플로우 방에 바로 올림, 플로우 글 시각을 늘 한국 시각으로 · 0.45 (2026-12-21) ⚠ 관리자 [📮 플로우 알림 연결] 창: 플로우 웹훅 주소(방마다 하나, 그 방에 글쓰기만 되는 주소)를 넣으면 재고가 바뀌는 그 순간 바꾼 기기에서 바로 그 방(대표님 방 먼저, 실장님 재고방)에 글이 올라감 (실시간) · 0.44 (2026-12-21) 재고 변동 플로우 알림을 대표님께도 (알림봇 메시지·다른 프로젝트 여러 곳) · 0.43 (2026-12-21) 재고 변동(상품 추가·고침·삭제·이동, 야적장 넣음·비움)을 몇 분마다 플로우 실장님 재고방에 글로 올림 (깃허브 Actions, 오늘 변동분부터) · 0.42 (2026-12-21) 안에 들어 있는 야적장 팔레트 배치도를 재고관리 저장소에서 함께 올림 (Ver 0.79, 모든 칸 괄호·기호), 앞으로 둘 중 하나가 바뀌면 둘 다 함께 · 0.41 (2026-12-21) 수량·가격 칸에도 숫자·글자·괄호·특수기호를 넣을 수 있음 (예: 80 (69박스)), 글자 자판으로 열림, 숫자만 넣으면 예전처럼 합계 계산 · 야적장으로 보낼 때 제품명에 괄호가 있어도 번호·생산일자를 바르게 나눔 · 0.40 (2026-12-16) 버전 표기를 'Ver 0.40'처럼 (V 대문자·er 소문자·한 칸 띄움) · 0.39 (2026-12-14) 새 판이 있으면 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡임 (받기·설치를 기다리는 동안, 저절로 바꾸기가 막혔을 때) · 0.38 (2026-12-11) 모든 칸(찾기·품번·수량·날짜·메모) 넓은 글자(전각)를 보통 글자로, 한글 입력기 조합 중에는 칸을 고쳐 쓰지 않음 · 0.36 (2026-12-11) 비밀번호 칸 넓은 글자(전각)·한글 자판 글자를 보통 글자로, 예전 비밀번호도 열림 · 0.37 잠금(관리자 확인) 창이 떠 있어도 저절로 업데이트, % 띠가 잠금 창 위에 보임
+const APP_VER = '0.53';  // 0.53 (2026-12-24) 단추 자리 통일: 동기화 시각·[⟳ 지금 다시 동기화]를 윗줄 오른쪽 [📌 바탕화면 바로가기] 왼쪽으로, 시각은 초까지(지침 48), 공통 btnplace.js(창 아래 줄 지우기→저장→닫기, Esc=닫기, Ctrl+S=저장) (모든 프로그램)
+//  0.52 (2026-12-24) 저장하지 않고 닫으려 하면 "⚠ 저장하지 않고 닫으려고 합니다" 창 (고친 것 N가지·이름, [돌아가기] [저장하지 않고 그냥 닫기] [💾 저장하고 닫기]), 안의 야적장 Ver 0.85도 같음 · 0.51 (2026-12-23) 상품 추가·수정 창의 렉 번호·주차장 렉 번호 목록 맨 아래 [➕ 추가 (직접 적기)]: 목록에 없는 번호·이름(예: 41, A-3, 벽쪽)을 적어 더하면 모든 기기 목록에 함께 보이고 변경 기록에 남음 · 0.50 (2026-12-23) 제품명 찾기 칸(🔍 돋보기)을 화면 맨 위에 늘 붙여 둠: 아래로 얼마나 내려가 있든 숨지 않고, 찾으면 목록 맨 앞으로 옮겨 결과를 보여 줌, [✕]로 찾기 지우기 · 0.49 (2026-12-22) 야적장(Ver 0.83) 칸을 넣고·고치고·비우고·옮긴 것도 변경 기록·고친 이력에 함께 나옴 (야적장 이력과 서로 맞음), 야적장 줄은 [야적장 고친 이력에서 되돌리기 열기] · 0.48 (2026-12-22) 직원 기기가 옛 판이어도 재고 변경이 플로우에 빠짐없이 올라감 (재고관리를 열어 둔 기기 하나가 기록을 보고 한 번만 올림) · 0.47 (2026-12-22) 업데이트해도 관리자 비밀번호 다시 묻지 않기, 지문은 비밀번호 바뀜과 상관없이 그대로 (안의 야적장 Ver 0.82도 같음) · 0.46 (2026-12-21) 안의 야적장 화면(Ver 0.81)이 칸을 바꾸면 스스로 플로우 방에 바로 올림, 플로우 글 시각을 늘 한국 시각으로 · 0.45 (2026-12-21) ⚠ 관리자 [📮 플로우 알림 연결] 창: 플로우 웹훅 주소(방마다 하나, 그 방에 글쓰기만 되는 주소)를 넣으면 재고가 바뀌는 그 순간 바꾼 기기에서 바로 그 방(대표님 방 먼저, 실장님 재고방)에 글이 올라감 (실시간) · 0.44 (2026-12-21) 재고 변동 플로우 알림을 대표님께도 (알림봇 메시지·다른 프로젝트 여러 곳) · 0.43 (2026-12-21) 재고 변동(상품 추가·고침·삭제·이동, 야적장 넣음·비움)을 몇 분마다 플로우 실장님 재고방에 글로 올림 (깃허브 Actions, 오늘 변동분부터) · 0.42 (2026-12-21) 안에 들어 있는 야적장 팔레트 배치도를 재고관리 저장소에서 함께 올림 (Ver 0.79, 모든 칸 괄호·기호), 앞으로 둘 중 하나가 바뀌면 둘 다 함께 · 0.41 (2026-12-21) 수량·가격 칸에도 숫자·글자·괄호·특수기호를 넣을 수 있음 (예: 80 (69박스)), 글자 자판으로 열림, 숫자만 넣으면 예전처럼 합계 계산 · 야적장으로 보낼 때 제품명에 괄호가 있어도 번호·생산일자를 바르게 나눔 · 0.40 (2026-12-16) 버전 표기를 'Ver 0.40'처럼 (V 대문자·er 소문자·한 칸 띄움) · 0.39 (2026-12-14) 새 판이 있으면 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡임 (받기·설치를 기다리는 동안, 저절로 바꾸기가 막혔을 때) · 0.38 (2026-12-11) 모든 칸(찾기·품번·수량·날짜·메모) 넓은 글자(전각)를 보통 글자로, 한글 입력기 조합 중에는 칸을 고쳐 쓰지 않음 · 0.36 (2026-12-11) 비밀번호 칸 넓은 글자(전각)·한글 자판 글자를 보통 글자로, 예전 비밀번호도 열림 · 0.37 잠금(관리자 확인) 창이 떠 있어도 저절로 업데이트, % 띠가 잠금 창 위에 보임
 //  // 0.33·0.34·0.35 (2026-12-11 지침 51·52·53): [◀ 뒤로 되돌리기]·[앞으로 되돌리기 ▶] 짝, 누르기 전 미리 보기, 알림·기록 연월일 시분초 //  // 0.32 (2026-12-10): 고친 이력(초까지·전→후)·[↶ 직전 취소](분류 상관없이)·[↶ 이 고침 전으로 되돌리기]·[↷ 다시 하기] (지침 50)  // 0.31 (2026-12-10): 비밀번호 창·설정 창에 [👆 지문 추가]  // 0.30 (2026-12-10): 비밀번호 칸 저장·자동 채움·복사 붙여넣기 막기, 관리자 기능은 들어갈 때마다 묻기 (지침 49)
 const VER_URL = 'https://ds4eqm-lgtm.github.io/inventory/version.json';
 function verNum(v){ const p = String(v||'0').split('.'); return [parseInt(p[0])||0, parseInt(p[1])||0]; }
@@ -3680,7 +3757,7 @@ document.addEventListener('keydown', async (e)=>{
 
 }
 </script>
-<script>document.getElementById('btnSync').addEventListener('click', function(){ this.classList.add('spin'); this.textContent = '⟳ 동기화 중…';
+<script>document.getElementById('btnSync').addEventListener('click', function(){ this.classList.add('spin'); this.textContent = '⟳ 다시 동기화 중…';
   setTimeout(()=>{ const u = location.href.split('#')[0].split('?')[0]; location.replace(u + '?sync=' + Date.now() + (location.hash || '')); }, 300); });</script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
