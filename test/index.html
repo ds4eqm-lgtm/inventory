@@ -1,7 +1,28 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><script>/*WIDEALL*//* 공통: 모든 칸 넓은 글자 → 보통 글자, 글자 두 번 들어감 막기 (대표님 프로젝트, 2026-12-11)
+   ① 한글 입력기의 넓은 글자(전각, Shift+Space) 상태로 치면 날짜·숫자·이름·메모 칸에 ２０２６．１２처럼 띄엄띄엄 들어감 → 보통 글자 2026.12 로 바꿈.
+   ② 한글 입력기·모바일 폰 자판이 글자를 만드는 중(조합 중)에 프로그램이 칸 값을 고쳐 쓰면(금액 쉼표, 전화번호 줄표 등) 같은 글자가 두 번 들어감
+      → 조합 중에는 프로그램에 input 을 넘기지 않고, 조합이 끝나면 넓은 글자를 바꾼 뒤 input 을 한 번 알림.
+   ③ 조합이 아닌 입력은 프로그램보다 먼저(캡처 단계) 바꿈. 칸을 떠날 때(change·blur)도 한 번 더 바꿈.
+   쓰는 법: <head> 맨 앞 <script> 에 넣음 (다른 스크립트보다 먼저). 바꾸지 않을 칸에는 data-keepwide 를 붙임 */
+(function(){if(window.__wideAll)return;window.__wideAll=1;
+var RX=/[！-～　]/,RXG=/[！-～　]/g;
+function half(v){return String(v).replace(RXG,function(c){return c==='　'?' ':String.fromCharCode(c.charCodeAt(0)-0xFEE0)})}
+window.WIDE_HALF=half;
+function ok(e){if(!e||!(e.tagName==='INPUT'||e.tagName==='TEXTAREA'))return false;if(e._m||(e.dataset&&e.dataset.keepwide!=null))return false;var t=(e.type||'').toLowerCase();return e.tagName==='TEXTAREA'||/^(text|search|tel|number|email|url|password|)$/.test(t)}
+function fix(e){var o=e.value;if(!RX.test(o))return false;var p=null;try{p=e.selectionStart}catch(x){}var n=half(o);e.value=n;try{if(p!=null){var q=Math.max(0,p+n.length-o.length);e.setSelectionRange(q,q)}}catch(x){}return true}
+function tell(e){try{e.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText'}))}catch(x){try{e.dispatchEvent(new Event('input',{bubbles:true}))}catch(y){}}}
+window.addEventListener('compositionstart',function(ev){var e=ev.target;if(ok(e))e._waC=1},true);
+window.addEventListener('compositionend',function(ev){var e=ev.target;if(!ok(e))return;e._waC=0;
+  setTimeout(function(){if(e._waC)return;fix(e);tell(e)},0)},true);
+window.addEventListener('input',function(ev){var e=ev.target;if(!ok(e)||!ev.isTrusted)return;
+  if(ev.isComposing||e._waC||ev.inputType==='insertCompositionText'){ev.stopImmediatePropagation();return}
+  fix(e)},true);
+window.addEventListener('change',function(ev){var e=ev.target;if(ok(e)&&fix(e))tell(e)},true);
+window.addEventListener('blur',function(ev){var e=ev.target;if(ok(e)&&fix(e))tell(e)},true);
+})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>새로고침 재고관리</title>
 <link rel="icon" type="image/png" href="data:image/png;base64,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">
@@ -75,6 +96,7 @@ header h1{
 .sync-time{font-size:12px;margin-top:3px;color:#9FE3B4;font-weight:600;}
 .sync-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .top-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none;align-self:flex-start;}
+.top-right .tr-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .top-right .upd-now{margin:0;font-size:13px;padding:5px 12px;white-space:nowrap;}
 .upd-now{background:rgba(255,213,74,.22);border-color:rgba(255,213,74,.7);color:#FFE38A;}
 .sync-btn{margin-top:3px;border:1px solid rgba(159,227,180,.6);background:rgba(159,227,180,.12);color:#C9F5DA;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;cursor:pointer;}
@@ -121,8 +143,16 @@ header h1{
 .summary-box .value{font-size:14.5px;font-weight:700;margin-top:2px;}
 
 .search-wrap{
-  padding:12px 12px 0;
+  padding:8px 12px 0;
 }
+/* 0.50 (2026-12-23) 제품명 찾기 칸을 화면 맨 위에 늘 붙여 둠 (아래로 얼마나 내려가 있어도 숨지 않음) */
+.search-stick{position:sticky;top:var(--updH,0px);z-index:45;padding:8px 12px;background:var(--bg);box-shadow:0 3px 8px rgba(15,20,35,.10);}
+.search-stick .search-box{display:flex;align-items:center;}
+.search-stick input{flex:1;width:100%;padding:11px 40px 11px 42px;border-radius:12px;border:2px solid var(--blue);background:var(--card);font-size:15px;outline:none;}
+.search-stick input:focus{border-color:var(--navy);}
+.search-ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:19px;cursor:pointer;line-height:1;z-index:1;}
+.search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:#E6E9F0;color:#333;width:30px;height:30px;border-radius:50%;font-size:14px;font-weight:800;cursor:pointer;display:none;}
+.search-clear.on{display:block;}
 .search-box{
   position:relative;
 }
@@ -136,6 +166,7 @@ header h1{
   outline:none;
 }
 .search-wrap input:focus{border-color:var(--blue);}
+.search-stick .search-history{top:calc(100% + 6px);}
 
 .search-history{
   position:absolute;
@@ -813,6 +844,51 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
 .status-dot.online{animation:onBlink 2s ease-in-out infinite;animation-delay:var(--ph,0ms)}
 .online-row .on-chip::before{animation:onBlink 2s ease-in-out infinite;animation-delay:var(--ph,0ms)}
 .status-dot.ping,.online-row.ping .on-chip::before{outline:2px solid #fff;outline-offset:1px}</style>
+<script>/*UPDBLINK 공통 업데이트 깜빡임 (2026-12-14, 대표님 모든 프로그램)
+  새 판이 있는데 아직 바뀌지 않은 동안 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡입니다.
+  - 새 판을 찾으면 UPDBLINK.on(단추, '0.26', '까닭')  → 깜빡임 시작, 설명(title)에 새 판 번호와 까닭
+  - 새 판으로 바뀌었거나 최신판이면 UPDBLINK.off(단추)
+  - 받기·설치가 끝나 화면이 다시 열리면 새 코드에는 깜빡임이 없으므로 저절로 멈춥니다.
+  - 움직임 줄이기 설정을 켠 기기에서도 색은 바뀌어 보이게 합니다(깜빡임만 느리게).
+  쓰는 법: index.html의 <head> 안에 이 파일 내용을 <script>로 그대로 넣습니다(따로 받는 파일 없이). */
+(function(root){
+  if(root.UPDBLINK)return;
+  var CSS='@keyframes updBlinkK{0%,100%{background:#ffd54a;color:#1b1b1b;border-color:#e53935;box-shadow:0 0 0 0 rgba(229,57,53,0)}'+
+    '50%{background:#e53935;color:#fff;border-color:#ffd54a;box-shadow:0 0 0 5px rgba(229,57,53,.45)}}'+
+    '.upd-blink{animation:updBlinkK 1s ease-in-out infinite!important;position:relative;font-weight:700!important}'+
+    '.upd-blink::after{content:attr(data-ubv);position:absolute;top:-9px;right:-6px;background:#e53935;color:#fff;font-size:10px;line-height:1;'+
+    'padding:2px 4px;border-radius:8px;border:1px solid #fff;white-space:nowrap;pointer-events:none}'+
+    '@media (prefers-reduced-motion:reduce){.upd-blink{animation-duration:2s!important}}';
+  function css(){
+    if(document.getElementById('updBlinkCss'))return;
+    var s=document.createElement('style');s.id='updBlinkCss';s.textContent=CSS;
+    (document.head||document.documentElement).appendChild(s);
+  }
+  function el(b){return typeof b==='string'?document.getElementById(b):b}
+  var A={ver:'',why:''};
+  A.on=function(b,ver,why){
+    b=el(b);if(!b)return;css();
+    A.ver=String(ver||'');function UBVL(v){v=String(v||'').replace(/^\s*v(er)?\.?\s*/i,'');return v?'Ver '+v:''}A.why=why||'';
+    if(!b.classList.contains('upd-blink')){
+      if(b.getAttribute('data-ub-title')===null)b.setAttribute('data-ub-title',b.getAttribute('title')||'');
+      b.classList.add('upd-blink');
+    }
+    b.setAttribute('data-ubv',A.ver?'새 판 '+UBVL(A.ver):'새 판');
+    var t='새 판'+(A.ver?'('+UBVL(A.ver)+')':'')+'이 나왔습니다. '+(A.why||'저절로 받아 설치합니다. 지금 바로 바꾸려면 이 단추를 누르세요.')+' (기록은 그대로 남습니다)';
+    b.setAttribute('title',t);if(b.dataset&&'tip' in b.dataset)b.dataset.tip=t;
+  };
+  A.off=function(b){
+    b=el(b);if(!b)return;
+    b.classList.remove('upd-blink');b.removeAttribute('data-ubv');
+    var o=b.getAttribute('data-ub-title');if(o!==null){b.setAttribute('title',o);b.removeAttribute('data-ub-title')}
+    A.ver='';A.why='';
+  };
+  A.is=function(b){b=el(b);return !!(b&&b.classList.contains('upd-blink'))};
+  /* 버전 비교: '0.26' > '0.9' 처럼 점으로 나눈 숫자로 견줌 */
+  A.newer=function(a,b){var x=String(a).split('.'),y=String(b).split('.');
+    for(var i=0;i<Math.max(x.length,y.length);i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d>0}return false};
+  root.UPDBLINK=A;
+})(typeof window!=='undefined'?window:this);</script>
 </head>
 <body>
 
@@ -826,10 +902,9 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
 <div class="upd-bar" id="updBar"><span id="updText">새 버전이 있습니다. 업데이트하시겠습니까?</span><button type="button" id="updGo">업데이트</button><button type="button" id="updLater">나중에</button><div class="ub" id="updUb" style="display:none"><i id="updB"></i></div></div>
 <header>
   <div class="header-top">
-    <div class="title-wrap"><h1 class="h1-ver"><img class="app-ico" id="appIco" src="icon-192.png?v=24" alt="INVENTORY" title="새로고침 재고관리 아이콘 (INVENTORY / 인벤토리, 재고). 모바일 폰 홈 화면·PC 바탕화면 아이콘도 이 그림입니다"><span class="status-dot" id="statusDot"></span><span class="ver-tag">ver 0.27</span><span data-lbl="title">새로고침 재고관리</span></h1><div class="sync-line"><span class="sync-time" id="syncTime">동기화 중…</span><button type="button" class="sync-btn" id="btnSync" title="지금 최신 자료로 다시 맞추기">⟳ 동기화</button></div></div>
-    <div class="top-right"><button type="button" class="sync-btn upd-now" id="btnUpdNow" title="지금 바로 새 판이 있는지 보고, 있으면 받아서 바꿉니다 (재고 기록은 그대로)">⟳ 업데이트</button><button type="button" class="user-chip empty" id="userChip">이름 정하기</button></div>
+    <div class="title-wrap"><h1 class="h1-ver"><img class="app-ico" id="appIco" src="icon-192.png?v=24" alt="INVENTORY" title="새로고침 재고관리 아이콘 (INVENTORY / 인벤토리, 재고). 모바일 폰 홈 화면·PC 바탕화면 아이콘도 이 그림입니다"><span class="status-dot" id="statusDot"></span><span class="ver-tag">Ver 0.50</span><span data-lbl="title">새로고침 재고관리</span></h1><div class="sync-line"><span class="sync-time" id="syncTime">동기화 중…</span><button type="button" class="sync-btn" id="btnSync" title="지금 최신 자료로 다시 맞추기">⟳ 동기화</button></div></div>
+    <div class="top-right"><div class="tr-row"><button type="button" class="sync-btn upd-now sc-now" id="btnInst" title="누르면 &quot;설치하시겠습니까?&quot;를 묻고, 컴퓨터(모바일 폰) 켤 때 같이 시작 · 시작 화면 고정 · 작업 표시줄 고정 · 바탕화면 바로가기 가운데 원하는 것을 체크로 골라 한 번에 만듭니다. 이미 있으면 새 아이콘으로 바꿉니다">📌 바탕화면 바로가기</button><button type="button" class="sync-btn upd-now" id="btnUpdNow" title="지금 바로 새 판이 있는지 보고, 있으면 받아서 바꿉니다 (재고 기록은 그대로)">⟳ 업데이트</button></div><button type="button" class="user-chip empty" id="userChip">이름 정하기</button></div>
   </div>
-  <button type="button" class="inst-btn" id="btnInst">바탕화면에 바로가기 만들기</button>
   <div class="online-row" id="onlineRow">지금 접속 중: 확인 중…</div>
   <div class="summary-row">
     <div class="summary-box">
@@ -843,15 +918,19 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
   </div>
 </header>
 
-<div class="search-wrap">
+<div class="search-stick" id="searchStick">
   <div class="search-box" id="searchBox">
-    <input type="text" id="searchInput" placeholder="제품명으로 검색" autocomplete="off" enterkeyhint="search">
+    <span class="search-ico" id="searchIco" title="돋보기: 누르면 제품명 찾기 칸에 바로 글자를 넣을 수 있습니다. 아래로 얼마나 내려가 있든 이 찾기 칸은 늘 화면 맨 위에 붙어 있습니다">🔍</span>
+    <input type="text" id="searchInput" placeholder="제품명으로 찾기" autocomplete="off" enterkeyhint="search" title="제품명으로 찾기: 제품명의 한 부분만 넣어도 그 글자가 들어간 제품이 모든 분류에서 나옵니다. 화면을 아래로 얼마나 내렸든 이 칸은 늘 맨 위에 붙어 있고, 찾으면 목록 맨 앞으로 옮겨 결과를 보여 줍니다">
+    <button type="button" class="search-clear" id="searchClear" title="찾기 지우기: 찾기 칸의 글자를 지우고 모든 제품을 다시 보여 줍니다">✕</button>
     <div class="search-history" id="searchHistory"></div>
   </div>
+</div>
+<div class="search-wrap">
   <button class="bulk-open-btn" id="btnBulkAdd">+ 여러 상품 한번에 등록 (엑셀 스타일)</button>
   <div class="excel-btn-row">
     <button class="excel-btn" id="btnExcelDownload">엑셀로 전체 다운로드</button>
-    <button class="excel-btn" id="btnExcelUpload">엑셀 업로드로 수정</button>
+    <button class="excel-btn" id="btnExcelUpload">⚠ 엑셀 업로드로 수정 (관리자)</button>
   </div>
   <input type="file" id="excelUploadInput" accept=".xlsx,.xls,.csv" class="hidden">
 </div>
@@ -861,8 +940,14 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
 <div class="log-section">
   <div class="log-header">
     <span data-lbl="logTitle">변경 기록</span>
+    <button type="button" class="log-user-btn" id="btnUndoLast" style="background:#b3541e;color:#fff" title="[◀ 뒤로 되돌리기] 바로 전에 누군가 한 작업(넣기·고치기·옮기기·지우기) 하나를 분류에 상관없이 뒤로 되돌립니다. 누르기 전에 무엇을 언제(연월일 시분초) 한 작업인지 보여 줍니다. 되돌린 것도 기록에 남고 [앞으로 되돌리기 ▶]로 다시 살립니다.">◀ 뒤로 되돌리기</button>
+    <button type="button" class="log-user-btn" id="btnRedoLast" style="background:#2e7d32;color:#fff" title="[앞으로 되돌리기 ▶] 뒤로 되돌린 것을 다시 살립니다. 누르기 전에 처음 한 시각과 뒤로 되돌린 시각(연월일 시분초)을 보여 줍니다.">앞으로 되돌리기 ▶</button>
+    <button type="button" class="log-user-btn" id="btnHistAll" title="누가·언제(초까지)·무엇을 바꿨는지(전→후) 모두 보고, 어느 작업이든 [↶ 이 고침 전으로 되돌리기]로 그때 모습으로 돌립니다.">📜 고친 이력</button>
     <button type="button" class="log-user-btn" id="btnTrash">삭제 복구</button>
+    <button type="button" class="log-user-btn" id="btnFlowKey" style="background:#5b3cc4;color:#fff" title="⚠ 관리자 전용. 재고가 바뀌면 그 순간 플로우 방(대표님 방, 실장님 재고방)에 글이 올라가도록 방마다 만든 웹훅 주소와 토큰을 넣는 창입니다. 넣으면 시험 글을 한 번 올려 확인합니다.">📮 플로우 알림 연결 ⚠</button>
+    <button type="button" class="log-user-btn" id="btnAdmPw" title="관리자 비밀번호 정하기·바꾸기 (두 번 넣기, 틀린 횟수 1~10번, 잠금 시간 1~10분, 지문으로 열기)">🔐 관리자 비밀번호</button>
   </div>
+  <div id="undoPeekLine" style="font-size:13px;color:#555;line-height:1.5;margin:2px 0 6px"></div>
   <div class="log-list" id="logList"></div>
 </div>
 
@@ -908,6 +993,21 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
   </div>
 </div>
 <div id="shToast" class="sh-toast"></div>
+<div class="overlay" id="flowOverlay">
+  <div class="sheet">
+    <h3 style="margin:0 0 6px">📮 플로우 알림 연결 <span style="color:#b3541e">⚠ 관리자</span></h3>
+    <div id="flowStat" style="font-size:14px;line-height:1.5;color:#333;background:#f3f0ff;border-radius:8px;padding:8px 10px;margin-bottom:8px">불러오는 중…</div>
+    <div style="font-size:13px;color:#555;line-height:1.55;margin-bottom:6px">재고가 바뀌면 그 순간 바꾼 사람의 기기에서 바로 아래 방에 글이 올라갑니다.<br>플로우 관리자 화면 → 웹훅 관리에서 방마다 만든 <b>Webhook URL(웹훅 주소)</b>과 <b>Token(토큰 / 출입증)</b>을 붙여 넣으세요. 이 주소는 그 방 하나에 알림봇 이름으로 글을 쓰는 것만 됩니다. 회사 전체 관리자용 API 키는 여기 넣지 마세요.</div>
+    <div style="font-weight:700;margin-top:6px">① 대표님 방</div>
+    <div class="field"><label>웹훅 주소 (https://api.flow.team/webhook/…)</label><input type="text" id="flowU1" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="field"><label>토큰</label><input type="password" id="flowT1" autocomplete="new-password" autocapitalize="off" spellcheck="false" data-lpignore="true"></div>
+    <div style="font-weight:700;margin-top:6px">② 실장님 재고방 (나중에 넣어도 됩니다)</div>
+    <div class="field"><label>웹훅 주소</label><input type="text" id="flowU2" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="field"><label>토큰</label><input type="password" id="flowT2" autocomplete="new-password" autocapitalize="off" spellcheck="false" data-lpignore="true"></div>
+    <div class="sheet-btns"><button class="btn-cancel" id="flowClose">닫기</button><button class="btn-save" id="flowSave">넣고 시험 글 올리기</button></div>
+  </div>
+</div>
+
 <div class="overlay" id="renOverlay">
   <div class="sheet">
     <h2 id="renTitle">이름 고치기</h2>
@@ -993,11 +1093,11 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
     </div>
     <div class="field">
       <label>수량</label>
-      <input type="number" id="itemQtyInput" placeholder="예) 4.6" inputmode="decimal" step="any">
+      <input type="text" id="itemQtyInput" placeholder="예) 4.6 또는 80 (69박스)" inputmode="text" autocomplete="off">
     </div>
     <div class="field">
       <label>가격 (원)</label>
-      <input type="number" id="itemPriceInput" placeholder="예) 30000" inputmode="numeric">
+      <input type="text" id="itemPriceInput" placeholder="예) 30000" inputmode="text" autocomplete="off">
     </div>
     <div class="sheet-btns">
       <button class="btn-cancel" id="itemCancelBtn">취소</button>
@@ -1008,7 +1108,7 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
       <button class="btn-block" id="itemQuickMoveBtn" style="flex:0 0 auto;padding:12px 16px;">이 상품만 이동</button>
     </div>
     <div class="sheet-btns hidden" id="itemDeleteRow">
-      <button class="btn-delete" id="itemDeleteBtn" style="width:100%">이 상품 삭제</button>
+      <button class="btn-delete" id="itemDeleteBtn" style="width:100%">⚠ 이 상품 삭제 (관리자)</button>
     </div>
   </div>
 </div>
@@ -1043,11 +1143,11 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
       </div>
       <div class="field">
         <label>공통 수량</label>
-        <input type="number" id="bulkQtyInput" placeholder="예) 4.6" inputmode="decimal" step="any">
+        <input type="text" id="bulkQtyInput" placeholder="예) 4.6 또는 80 (69박스)" inputmode="text" autocomplete="off">
       </div>
       <div class="field">
         <label>공통 가격</label>
-        <input type="number" id="bulkPriceInput" placeholder="예) 30000" inputmode="numeric">
+        <input type="text" id="bulkPriceInput" placeholder="예) 30000" inputmode="text" autocomplete="off">
       </div>
       <div class="field">
         <label>공통 위치 (선택)</label>
@@ -1096,12 +1196,259 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+/* 공통 관리자 잠금 (대표님 프로젝트 지침 43·44, 2026-12-09)
+   기준: 연차유급휴가계산기 Ver0.168·0.169·0.173
+   - 관리자 기능은 관리자 비밀번호를 두 번 넣어야 열림 (한 번 열면 그 창을 닫을 때까지 다시 묻지 않음)
+   - 틀린 횟수 1~10번, 잠금 시간 1~10분 드롭다운
+   - 지문으로 열기: 앱 안이면 window.AdmBio (안드로이드 BiometricPrompt), 브라우저면 WebAuthn 플랫폼 인증(지문·얼굴·Windows Hello)
+   - 기계 접근 차단: 비밀번호 시도 1초 5번 / 1분 30번, 일반 요청 1초 30번 / 1분 300번 → 그 기기 60분 막음
+   비밀번호는 어디에도 저장하지 않고 PBKDF2 지문(cfg={s,h,n,m,at})만 둡니다.
+
+   쓰는 법:
+   ADMLOCK.init({name:'창고 재고', ns:'ws', get:()=>cfg또는null, put:cfg=>저장(null이면 끔), toast:(t,ms)=>{}, shared:true})
+     shared  여러 사람이 함께 쓰는 프로그램이면 true (설정 창 안내 글만 달라짐)
+   await ADMLOCK.need('분류 지우기')  → true면 진행, false면 멈춤 (비밀번호를 안 정했으면 바로 true)
+   ADMLOCK.open()                     → 🔐 관리자 비밀번호 설정 창
+   ADMLOCK.hit()                      → 저장·올리기 같은 요청마다 부름. 기계 접근이면 false (그리고 막힘 화면)
+   ADMLOCK.rate(key,perSec,perMin)    → 막힌 남은 ms (0이면 통과)
+   ADMLOCK.W                          → '⚠' 표시 글자 */
+/* 2026-12-11 넓은 글자(전각)·한글 자판 글자 → 보통 글자 (A.norm), 예전 비밀번호는 A.match 로 그대로 열림
+   2026-12-10 지침 49 + 비밀번호 칸 보호:
+   - 비밀번호 칸은 브라우저가 비밀번호 칸으로 알아보지 못하게 type=text + 글자 가리기(-webkit-text-security, 안 되는 브라우저는 직접 ●로 가림)
+     → 크롬·엣지·웨일·삼성 인터넷·파이어폭스·사파리 모두 "비밀번호 저장" 창이 뜨지 않음
+   - 저절로 채워지면(자동 완성) 바로 지우고 "직접 쳐 주세요"
+   - 비밀번호 칸 복사·잘라내기·붙여넣기·끌어 놓기·오른쪽 단추 막기
+   - 관리자 기능은 들어갈 때마다 비밀번호(또는 지문)를 묻고, "이 기기 기억하기"는 처음부터 [하지 않음] */
+(function(root){
+'use strict';
+const A={W:'⚠',o:null};
+const css='.alk-bg{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font-family:inherit}'+
+'.alk-bg.full{background:#1f3b57}.alk-box{background:#fff;color:#222;border-radius:14px;padding:18px;max-width:440px;width:92%;max-height:92vh;overflow:auto;font-size:16px;line-height:1.6;box-shadow:0 8px 30px rgba(0,0,0,.35);box-sizing:border-box}'+
+'.alk-box h3{margin:0 0 8px;font-size:19px}.alk-box label{display:block;margin-top:8px}.alk-box input[type=password],.alk-box input[type=text],.alk-box input.alk-pw{font-size:18px;width:100%;box-sizing:border-box;padding:8px;border:1px solid #bbb;border-radius:8px}'+
+'.alk-box select{font-size:17px;padding:4px}.alk-note{font-size:14px;color:#555;line-height:1.6}.alk-msg{min-height:24px;color:#c0392b;font-weight:700;margin-top:6px}'+
+'.alk-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.alk-b{font-size:17px;padding:10px 14px;border:0;border-radius:9px;background:#2e7d32;color:#fff;cursor:pointer;flex:1}'+
+'.alk-b.g{background:#777}.alk-b.b{background:#2b5fa8}.alk-b:disabled{opacity:.5}.alk-top{display:flex;justify-content:flex-end;margin:-6px -6px 4px 0}.alk-x{font-size:15px;padding:6px 12px;border:0;border-radius:8px;background:#777;color:#fff;cursor:pointer}'+
+'.alk-pw{-webkit-text-security:disc;text-security:disc;font-family:monospace;letter-spacing:2px}.alk-pw.see{-webkit-text-security:none;text-security:none}@keyframes alkAF{from{}to{}}.alk-pw:-webkit-autofill,.alk-pw:autofill{animation-name:alkAF;animation-duration:1ms}'+
+/* 2026-12-11 잠금 화면 위에도 새 판 받기·설치 % 띠가 보이게 (잠금 화면에서도 자동 업데이트) */'body:has(.alk-bg) #upd,body:has(.alk-bg) #updBar,body:has(.alk-bg) #updBox{position:fixed!important;top:0;left:0;right:0;z-index:2147483600!important}'+
+'.alk-warn{background:#fff3cd;border-radius:8px;padding:8px;font-size:14px;line-height:1.6;margin:6px 0}';
+function st(){if(document.getElementById('alk-css'))return;const s=document.createElement('style');s.id='alk-css';s.textContent=css;document.head.appendChild(s)}
+function K(k){return 'alk_'+A.o.ns+'_'+k}
+function lg(k,d){try{const v=localStorage.getItem(K(k));return v==null?d:JSON.parse(v)}catch(e){return d}}
+function ls(k,v){try{v==null?localStorage.removeItem(K(k)):localStorage.setItem(K(k),JSON.stringify(v))}catch(e){}}
+function sg(k){try{return sessionStorage.getItem(K(k))}catch(e){return null}}
+function ss(k,v){try{v==null?sessionStorage.removeItem(K(k)):sessionStorage.setItem(K(k),v)}catch(e){}}
+function toast(t,ms){try{A.o.toast?A.o.toast(t,ms||8000):console.log(t)}catch(e){}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const b64=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
+const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+A.hash=async(pw,s)=>{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt:ub(s),iterations:150000,hash:'SHA-256'},k,256))};
+/* 2026-12-11 넓은 글자(전각, 한글 입력기 Shift+Space)로 친 비밀번호 ｅｑｍ９ → eqm9, 한글 자판 상태로 친 ㅁㅠㅊ → abc 로 바꿔 받음
+   (띄엄띄엄 보이고 맞는 비밀번호가 틀렸다고 나오던 것 고침). 예전에 넓은 글자로 정한 비밀번호도 A.match 가 열어 줌 */
+const HK={'ㄱ':'r','ㄲ':'R','ㄴ':'s','ㄷ':'e','ㄸ':'E','ㄹ':'f','ㅁ':'a','ㅂ':'q','ㅃ':'Q','ㅅ':'t','ㅆ':'T','ㅇ':'d','ㅈ':'w','ㅉ':'W','ㅊ':'c','ㅋ':'z','ㅌ':'x','ㅍ':'v','ㅎ':'g','ㅏ':'k','ㅐ':'o','ㅑ':'i','ㅒ':'O','ㅓ':'j','ㅔ':'p','ㅕ':'u','ㅖ':'P','ㅗ':'h','ㅛ':'y','ㅜ':'n','ㅠ':'b','ㅡ':'m','ㅣ':'l','ㅘ':'hk','ㅙ':'ho','ㅚ':'hl','ㅝ':'nj','ㅞ':'np','ㅟ':'nl','ㅢ':'ml','ㄳ':'rt','ㄵ':'sw','ㄶ':'sg','ㄺ':'fr','ㄻ':'fa','ㄼ':'fq','ㄽ':'ft','ㄾ':'fx','ㄿ':'fv','ㅀ':'fg','ㅄ':'qt'};
+const HC='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',HV='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ',HT=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+A.WIDE=/[！-～　]/;
+A.half=v=>String(v==null?'':v).replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/　/g,' ');
+A.full=v=>String(v==null?'':v).replace(/[\x21-\x7E]/g,c=>String.fromCharCode(c.charCodeAt(0)+0xFEE0));
+A.norm=v=>A.half(v).replace(/[가-힣ㄱ-ㅣ]/g,ch=>{const c=ch.charCodeAt(0);if(c>=0xAC00&&c<=0xD7A3){const i=c-0xAC00;return (HK[HC[Math.floor(i/588)]]||'')+(HK[HV[Math.floor(i%588/28)]]||'')+(HK[HT[i%28]]||'')}return HK[ch]||ch});
+A.match=async(x,c)=>{if(!c||!c.s)return false;const n=A.norm(x),L=[];[n,x,A.half(x),A.full(n)].forEach(v=>{if(v&&L.indexOf(v)<0)L.push(v)});
+  for(const v of L){let h='';try{h=await A.hash(v,c.s)}catch(e){}if(h&&h===c.h)return true}return false};
+A.cfg=()=>{try{const c=A.o.get();return c&&c.h&&c.s?c:null}catch(e){return null}};
+A.trustG=()=>lg('trust',null);
+A.trustS=(h,days)=>{if(!days){ls('trust',null);return}ls('trust',{h,until:days<0?0:Date.now()+days*86400000,days})};
+A.trusted=()=>{const c=A.cfg(),t=A.trustG();return !!(c&&t&&t.h===c.h&&(!t.until||t.until>Date.now()))};
+A.ok=()=>{const c=A.cfg();return !c||A.trusted()};   /* 지침 49: 들어갈 때마다 묻기 (세션 기억 안 함) */
+A.lock=()=>ss('unlk',null);
+
+/* 기계 접근: key마다 셈. 막힌 남은 ms */
+A.rate=function(key,ps,pm){ps=ps||5;pm=pm||30;const now=Date.now();let o=lg('rate_'+key,{})||{};
+  if((o.bot||0)>now)return o.bot-now;const t=(o.t||[]).filter(x=>now-x<60000);t.push(now);o.t=t.slice(-(pm+5));
+  if(t.filter(x=>now-x<1000).length>=ps||t.length>=pm){o.bot=now+3600000;o.t=[]}
+  ls('rate_'+key,o);return (o.bot||0)>now?o.bot-now:0};
+A.botLeft=()=>{const now=Date.now();let m=0;['pw','req'].forEach(k=>{const o=lg('rate_'+k,{})||{};m=Math.max(m,(o.bot||0)-now)});return Math.max(0,m)};
+A.failG=()=>lg('fail',{})||{};A.failS=f=>ls('fail',f);
+A.lockLeft=()=>Math.max(0,(A.failG().until||0)-Date.now(),A.botLeft());
+function botScreen(){st();if(document.getElementById('alk-bot'))return;const w=document.createElement('div');w.id='alk-bot';w.className='alk-bg full';
+  w.innerHTML='<div class="alk-box"><h3>⛔ 잠시 막혔습니다</h3><div>사람이 할 수 없는 빠르기(1초에 수십 번, 1분에 수백 번)로 요청이 들어와 기계 접근으로 보고 이 기기에서 <b>60분 동안</b> 막았습니다.</div><div class="alk-msg" id="alk-bt"></div></div>';
+  document.body.appendChild(w);const t=()=>{const L=A.botLeft();if(L<=0){clearInterval(i);w.remove();return}const s=Math.ceil(L/1000);w.querySelector('#alk-bt').textContent=Math.floor(s/60)+'분 '+(s%60)+'초 남음'};t();const i=setInterval(t,1000)}
+A.hit=function(){if(A.rate('req',30,300)>0){botScreen();return false}return true};
+A.botCheck=function(){if(A.botLeft()>0)botScreen()};
+
+/* 지문 */
+function br(){return root.AdmBio&&root.AdmBio.bioAsk?root.AdmBio:null}
+A.bioG=()=>lg('bio',null);A.bioS=v=>ls('bio',v);
+/* 2026-12-22 대표님 지시 (모든 프로그램): 지문은 업데이트·비밀번호 바뀜과 상관없이 그대로 씀. 한 번 켜 둔 지문 기록이 있으면(끄지 않았으면) 언제나 지문으로 열림 */
+A.bioOn=()=>{const c=A.cfg(),b=A.bioG();return !!(c&&b&&!b.off)};
+A.bioFix=()=>{try{const c=A.cfg(),b=A.bioG();if(c&&b&&!b.off&&b.h!==c.h){b.h=c.h;b.re=new Date().toISOString();A.bioS(b)}}catch(e){}};
+A.bioCan=async()=>{try{const b=br();if(b)return b.bioCan()===0;if(root.AdmBioNone)return false;
+  return !!(root.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}};
+A.bioAsk=function(enroll){return new Promise(async res=>{const b=br(),nm=A.o.name+' 관리자 확인';
+  if(b){root.ADMLOCK_bio=(ok,m)=>{root.ADMLOCK_bio=null;res({ok:!!ok,m:m||''})};b.bioAsk(nm,enroll?'지문을 한 번 대 주시면 다음부터 지문으로 열립니다':'지문을 대 주세요');return}
+  try{if(enroll){const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:A.o.name},user:{id:rnd(16),name:'admin',displayName:'관리자'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});res({ok:!!c,cid:c&&b64(c.rawId)});return}
+    const g=A.bioG();const c=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:ub(g.cid),transports:['internal']}],userVerification:'required',timeout:60000}});res({ok:!!c})}
+  catch(e){res({ok:false,m:e&&e.name==='NotAllowedError'?'cancel':String(e&&e.message||e)})}})};
+/* 2026-12-10 [👆 지문 추가]: 이 기기에 손가락(지문·얼굴)을 더 등록하는 화면을 바로 열고, 다음에 비밀번호로 들어오면 곧바로 이 프로그램에 지문을 켬 */
+A.addFinger=function(){ls('wantBio',1);const b=root.AdmBio&&root.AdmBio.addFinger?root.AdmBio:null;
+  if(b){toast('👆 모바일 폰 지문 등록 화면을 엽니다. 손가락을 더 등록한 뒤 이 앱으로 돌아오세요. 그다음 비밀번호로 한 번 들어오면 바로 지문으로 열기가 켜집니다',12000);try{b.addFinger()}catch(e){}return}
+  const ua=navigator.userAgent,win=/Windows/.test(ua),mac=/Macintosh/.test(ua)&&!('ontouchend' in document),ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&'ontouchend' in document),and=/Android/.test(ua);
+  const step=win?'Windows <b>설정 &gt; 계정 &gt; 로그인 옵션 &gt; 지문 인식(Windows Hello)</b> &gt; [다른 손가락 추가]<div class="alk-row"><a class="alk-b b" style="text-decoration:none" href="ms-settings:signinoptions-launchfingerprintenrollment">🪟 Windows 지문 등록 화면 열기</a><a class="alk-b g" style="text-decoration:none" href="ms-settings:signinoptions">로그인 옵션 열기</a></div>'
+    :ios?'<b>설정 &gt; Face ID 및 암호</b>(또는 Touch ID 및 암호) &gt; 암호 입력 &gt; [지문 추가] 또는 [대체 외모 설정]'
+    :mac?'<b>시스템 설정 &gt; Touch ID 및 암호</b> &gt; [지문 추가]'
+    :and?'<b>설정 &gt; 보안 및 개인정보 보호 &gt; 생체 인식 &gt; 지문</b> &gt; [지문 추가] (삼성 모바일 폰 기준)'
+    :'기기 설정의 지문(생체 인식) 메뉴에서 손가락을 추가하세요';
+  const c=A.cfg(),can=c&&A.ok();
+  const w=modal('<div class="alk-top"><button class="alk-x" data-no>닫기</button></div><h3>👆 지문 추가</h3><div class="alk-note">브라우저는 보안 때문에 기기의 지문 등록 화면을 대신 열 수 없는 곳이 많습니다. 아래 순서로 손가락을 더 등록해 주세요.</div><div class="alk-warn">'+step+'</div>'+
+    '<div class="alk-note">손가락을 등록한 뒤 '+(can?'아래 [이 기기에서 지문으로 열기 켜기]를 누르면 바로 켜집니다.':'관리자 비밀번호로 한 번 들어오면 바로 지문으로 열기가 켜집니다.')+'</div>'+
+    '<div class="alk-row">'+(can?'<button class="alk-b b" id="alkFgOn">👆 이 기기에서 지문으로 열기 켜기</button>':'')+'<button class="alk-b g" data-no>닫기</button></div>');
+  w.querySelectorAll('[data-no]').forEach(x=>x.onclick=()=>w.remove());
+  const on=w.querySelector('#alkFgOn');if(on)on.onclick=async()=>{if(await A.bioEnroll()){ls('wantBio',null);w.remove()}}};
+A.bioEnroll=async function(){const c=A.cfg();if(!c){toast('먼저 관리자 비밀번호를 정해 주세요');return false}
+  if(!(await A.bioCan())){toast('이 기기에서는 지문(또는 얼굴·Windows Hello)을 쓸 수 없습니다. 기기 설정에 지문을 먼저 등록해 주세요',10000);return false}
+  const r=await A.bioAsk(true);if(!r.ok){if(r.m!=='cancel')toast('지문 등록을 하지 못했습니다: '+(r.m||''),9000);return false}
+  A.bioS({h:c.h,cid:r.cid||'',at:new Date().toISOString(),app:!!br()});toast('✔ 이 기기에서 다음부터 지문으로 관리자 기능이 열립니다',9000);return true};
+
+/* 비밀번호 칸: 브라우저가 비밀번호 칸으로 알아보지 못하게 (저장·자동 채움 안 됨) */
+const TS=(()=>{try{return CSS.supports('-webkit-text-security','disc')||CSS.supports('text-security','disc')}catch(e){return false}})();
+function pwIn(id){return '<input id="'+id+'" class="alk-pw" type="text" name="alk'+Math.random().toString(36).slice(2,9)+'" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" aria-label="관리자 확인 칸">'}
+const BUL='\u25CF';
+function pv(el){return el._m?el._v:el.value}  /* 읽은 뒤 A.norm 으로 맞춤 */
+function pc(el){el._v='';el.value=''}
+function pwSee(el,on){if(on){el.classList.add('see');if(el._m){el._m=0;el.value=el._v}}else{el.classList.remove('see');if(!TS){el._v=el.value;el._m=1;el.value=BUL.repeat(el._v.length)}}}
+function secure(el,say){if(!el||el._sec)return;el._sec=1;el._v='';el._k=0;el._m=TS?0:1;
+  const warn=t=>{try{say(t)}catch(e){}};
+  const wipe=()=>{pc(el);warn('⚠ 저절로 채워진 글자를 지웠습니다. 비밀번호는 직접 쳐 주세요');};
+  ['copy','cut','paste','drop','dragstart','contextmenu'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();warn('⚠ 비밀번호 칸은 복사·붙여넣기를 막아 두었습니다. 직접 쳐 주세요')},true));
+  el.addEventListener('keydown',e=>{el._k=Date.now();if((e.ctrlKey||e.metaKey)&&/^[cxv]$/i.test(e.key)){e.preventDefault();warn('⚠ 비밀번호 칸은 복사·붙여넣기를 막아 두었습니다. 직접 쳐 주세요')}},true);
+  el.addEventListener('beforeinput',e=>{const t=e.inputType||'';if(/^insertFromPaste|insertFromDrop|insertFromYank|deleteByCut/.test(t)){e.preventDefault();warn('⚠ 비밀번호 칸은 복사·붙여넣기를 막아 두었습니다. 직접 쳐 주세요');return}
+    if(t==='insertReplacementText'||(!t&&!el._comp)){e.preventDefault();wipe();return}el._k=Date.now()},true);
+  el.addEventListener('animationstart',e=>{if(e.animationName==='alkAF')setTimeout(wipe,0)});
+  el.addEventListener('compositionstart',()=>{el._comp=1;el._k=Date.now()});
+  el.addEventListener('compositionend',()=>{el._comp=0;el._k=Date.now();fix();setTimeout(()=>wide(1),0)});
+  /* 넓은 글자·한글 자판 글자는 칸 안에서 바로 보통 글자로 (masked 칸은 fix가 바꿈) */
+  function wide(hg){if(el._m||el._comp)return;const o=el.value;if(!(A.WIDE.test(o)||(hg&&/[가-힣ㄱ-ㅣ]/.test(o))))return;const p=el.selectionStart==null?o.length:el.selectionStart,n=hg?A.norm(o):A.half(o);el.value=n;try{const q=Math.max(0,p+n.length-o.length);el.setSelectionRange(q,q)}catch(e){}}
+  let last=0;
+  function fix(){if(!el._m||el._comp)return;const d=el.value;let add='',nb=0;for(const ch of d){if(ch===BUL)nb++;else add+=ch}
+    const v=el._v,rm=v.length-nb;let c=el.selectionStart==null?d.length:el.selectionStart;let st=Math.max(0,c-add.length);
+    add=A.norm(add);const nv=v.slice(0,st)+add+v.slice(st+Math.max(0,rm));el._v=nv;el.value=BUL.repeat(nv.length);try{el.setSelectionRange(st+add.length,st+add.length)}catch(e){}}
+  el.addEventListener('input',e=>{const t=e.inputType;const len=pv(el).length;
+    if((t===undefined||t==='insertReplacementText')&&Date.now()-el._k>400&&el.value.length>1){wipe();return}
+    fix();wide();last=pv(el).length});
+  /* 처음 2초 동안 손대지 않았는데 글자가 들어오면 자동 채움으로 보고 지움 */
+  let n=0;const tm=setInterval(()=>{n++;if(!document.body.contains(el)||n>20){clearInterval(tm);return}if(el.value&&!el._k)wipe()},100)}
+
+function modal(html,full){st();const w=document.createElement('div');w.className='alk-bg'+(full?' full':'');w.innerHTML='<div class="alk-box">'+html+'</div>';document.body.appendChild(w);lift();return w}
+/* 2026-12-11 잠금 창이 떠 있는 동안 업데이트 띠(#upd·#updBar·#updBox)를 body 바로 아래로 옮겨 잠금 창 위에 보이게, 잠금 창이 닫히면 제자리로 */
+function lift(){['upd','updBar','updBox'].forEach(id=>{const u=document.getElementById(id);if(!u||u.parentElement===document.body||u._alkPh)return;const ph=document.createComment('alk-upd');u.parentNode.insertBefore(ph,u);u._alkPh=ph;document.body.appendChild(u)});
+  if(!A._mo&&root.MutationObserver){A._mo=new MutationObserver(()=>{if(document.querySelector('.alk-bg'))return;['upd','updBar','updBox'].forEach(id=>{const u=document.getElementById(id);if(u&&u._alkPh){if(u._alkPh.parentNode)u._alkPh.parentNode.insertBefore(u,u._alkPh);u._alkPh.remove();u._alkPh=null}})});A._mo.observe(document.body,{childList:true})}}
+function confirmBox(title,body,yes){return new Promise(r=>{const w=modal('<h3>'+title+'</h3><div>'+body+'</div><div class="alk-row"><button class="alk-b b" data-y>'+yes+'</button><button class="alk-b g" data-n>나중에</button></div>');
+  w.querySelector('[data-y]').onclick=()=>{w.remove();r(true)};w.querySelector('[data-n]').onclick=()=>{w.remove();r(false)}})}
+
+/* 비밀번호 두 번 넣기 창 */
+A.ask=function(what,full){const c=A.cfg();return new Promise(done=>{
+  const w=modal((full?'':'<div class="alk-top"><button class="alk-x" data-no>닫기</button></div>')+'<h3>🔐 관리자 확인</h3><div class="alk-note"><b>'+esc(A.o.name)+'</b>'+(what?' · '+esc(what):'')+'<br>관리자만 쓰는 기능입니다. 관리자 비밀번호를 <b>두 번</b> 넣어 주세요.</div>'+
+   (A.bioOn()?'<button class="alk-b b" id="alkBio" style="width:100%;margin:10px 0 2px;font-size:19px">👆 지문으로 열기</button><div class="alk-note" style="text-align:center">또는 아래에 비밀번호를 두 번 넣으세요</div>':'')+
+   '<label>관리자 비밀번호'+pwIn('alkP1')+'</label><label>한 번 더'+pwIn('alkP2')+'</label><div class="alk-note">비밀번호는 브라우저·모바일 폰에 저장되지 않습니다. 복사·붙여넣기 없이 직접 쳐 주세요.</div>'+
+   '<label style="font-size:14px"><input type="checkbox" id="alkSee"> 비밀번호 보기</label>'+
+   '<div class="alk-row" style="margin-top:6px"><button class="alk-b g" id="alkAddFg" style="font-size:15px;padding:7px 12px" title="이 기기에 손가락(지문)을 더 등록합니다. 등록한 뒤 비밀번호로 한 번 들어오면 다음부터 지문으로 열립니다">👆 지문 추가</button></div>'+
+   '<label style="font-size:15px" title="관리자 본인의 PC·모바일 폰이면 [계속]을 고르세요. 그 기기에서는 다음부터 묻지 않습니다. 직원과 같이 쓰는 기기면 [하지 않음]을 고르세요.">이 기기 기억하기 <select id="alkTrust">'+
+   [[-1,'계속 (관리자 본인 기기)'],[30,'30일'],[7,'7일'],[1,'1일'],[0,'하지 않음 (열 때마다 묻기)']].map(x=>'<option value="'+x[0]+'"'+(x[0]===0?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></label>'+
+   '<div class="alk-note">처음에는 [하지 않음]이라 들어갈 때마다 묻습니다. 관리자 본인만 쓰는 기기에서만 다른 것을 고르세요.</div><div class="alk-msg" id="alkMsg"></div>'+
+   '<div class="alk-row"><button class="alk-b" id="alkGo">🔓 들어가기</button>'+(full?'<button class="alk-b g" id="alkExit">🚪 나가기</button>':'<button class="alk-b g" data-no>닫기</button>')+'</div>',full);
+  const q=s=>w.querySelector(s),p1=q('#alkP1'),p2=q('#alkP2'),msg=q('#alkMsg'),go=q('#alkGo');let tm=0;
+  const end=v=>{clearInterval(tm);w.remove();done(v)};
+  w.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>end(false));
+  if(q('#alkExit'))q('#alkExit').onclick=()=>{try{if(root.AdmBio&&root.AdmBio.exitApp){root.AdmBio.exitApp();return}}catch(e){}try{root.close()}catch(e){}setTimeout(()=>{document.body.innerHTML='<div style="padding:40px;font-size:18px;text-align:center">닫았습니다. 이 창을 닫아 주세요.</div>'},300)};
+  q('#alkSee').onchange=e=>{pwSee(p1,e.target.checked);pwSee(p2,e.target.checked)};
+  secure(p1,t=>msg.textContent=t);secure(p2,t=>msg.textContent=t);
+  q('#alkAddFg').onclick=()=>{A.addFinger();msg.textContent='👆 지문을 등록한 뒤 여기서 비밀번호를 두 번 넣어 들어오면 바로 지문으로 열기가 켜집니다'};
+  const tick=()=>{const L=A.lockLeft();if(L>0){const s=Math.ceil(L/1000);msg.textContent=(A.botLeft()>0?'⛔ 사람이 할 수 없는 빠르기로 계속 시도해 기계 접근으로 보고 막았습니다. ':'⛔ 비밀번호를 '+c.n+'번 틀려 ')+Math.floor(s/60)+'분 '+(s%60)+'초 동안 넣을 수 없습니다';p1.disabled=p2.disabled=go.disabled=true}
+    else if(go.disabled&&go.textContent!=='확인 중…'){msg.textContent='';p1.disabled=p2.disabled=go.disabled=false}};
+  tick();tm=setInterval(tick,1000);
+  const keep=()=>{const v=+q('#alkTrust').value;A.trustS(c.h,v)};
+  const ok=()=>{A.failS({});ss('unlk',c.h);keep();A.bioFix();end(true);offerBio()};
+  const bb=q('#alkBio');if(bb){const bio=async()=>{if(A.lockLeft()>0)return;bb.disabled=true;const r=await A.bioAsk(false);bb.disabled=false;if(r.ok){A.failS({});ss('unlk',c.h);keep();A.bioFix();end(true);return}if(r.m&&r.m!=='cancel')msg.textContent='지문으로 열지 못했습니다: '+r.m+' (비밀번호로 열어 주세요)'};bb.onclick=bio;setTimeout(bio,300)}
+  else setTimeout(()=>{if(!p1.disabled)p1.focus()},60);
+  const tryGo=async()=>{if(A.lockLeft()>0)return;if(A.rate('pw',5,30)>0){tick();return}const a=A.norm(pv(p1)),b=A.norm(pv(p2)),ra=pv(p1);if(!a||!b){msg.textContent='두 칸 모두 넣어 주세요';return}
+    go.disabled=true;go.textContent='확인 중…';const okp=a===b&&await A.match(ra,c);go.textContent='🔓 들어가기';go.disabled=false;
+    if(okp){ok();return}
+    const f=A.failG();f.n=(f.n||0)+1;pc(p1);pc(p2);
+    if(f.n>=c.n){f.n=0;f.until=Date.now()+c.m*60000;A.failS(f);tick()}
+    else{A.failS(f);msg.textContent=(a!==b?'두 칸의 비밀번호가 서로 다릅니다':'비밀번호가 맞지 않습니다')+' ('+f.n+'/'+c.n+'번 틀림, '+c.n+'번 틀리면 '+c.m+'분 동안 막힘)';p1.focus()}};
+  go.onclick=tryGo;p2.onkeydown=e=>{if(e.key==='Enter')tryGo()};p1.onkeydown=e=>{if(e.key==='Enter')p2.focus()}})};
+async function offerBio(){setTimeout(async()=>{const c=A.cfg();if(c&&!A.bioOn()&&lg('wantBio',null)){ls('wantBio',null);if(await A.bioCan()){A.bioEnroll();return}}if(!c||A.bioOn()||lg('bioAsked','')===c.h||!(await A.bioCan()))return;ls('bioAsked',c.h);
+  if(await confirmBox('👆 지문으로 열기','다음부터 이 기기에서는 비밀번호 두 번 대신 지문(또는 얼굴·Windows Hello)으로 관리자 기능을 열까요?<br>나중에 [🔐 관리자 비밀번호]에서 켜고 끌 수 있습니다.','지문으로 열기 켜기'))A.bioEnroll()},500)}
+
+/* 관리자 기능 앞에서 부름 */
+A.need=async function(what){if(A.botLeft()>0){botScreen();return false}if(A.ok())return true;return A.ask(what)};
+
+/* 🔐 관리자 비밀번호 설정 창 */
+A.open=async function(){const c=A.cfg();if(c&&!(await A.need('관리자 비밀번호 설정')))return;
+  const n=c?c.n:5,m=c?c.m:10,opt=(a,b,v,u)=>{let h='';for(let i=a;i<=b;i++)h+='<option value="'+i+'"'+(i===v?' selected':'')+'>'+i+u+'</option>';return h};
+  const w=modal('<div class="alk-top"><button class="alk-x" data-no>닫기</button></div><h3>🔐 관리자 비밀번호</h3>'+
+   '<div class="alk-note">'+esc(A.o.name)+'의 관리자 기능('+A.W+' 표시가 붙은 단추)은 이 비밀번호를 <b>두 번</b> 넣어야 열립니다. 정해 둔 횟수만큼 틀리면 정해 둔 시간 동안 아무도 넣을 수 없습니다.'+
+   (A.o.shared?'<br>이 비밀번호는 이 프로그램을 쓰는 <b>모든 기기에 함께</b> 걸립니다. 직원은 평소 일(찾기·기록)은 그대로 하고, '+A.W+' 관리자 기능만 막힙니다.':'')+
+   '<br>사람이 할 수 없는 빠르기(1초에 수십 번, 1분에 수백 번)로 시도하면 기계 접근으로 보고 그 기기를 60분 동안 막습니다.<br><b style="color:#c0392b">비밀번호를 잊으면 관리자 기능을 쓸 수 없습니다. 종이에 적어 안전한 곳에 두십시오.</b></div>'+
+   '<div style="margin:8px 0">지금: <b>'+(c?'켜짐 ('+c.n+'번 틀리면 '+c.m+'분 막힘)':'꺼짐 (아직 정하지 않음)')+'</b></div>'+
+   '<label>'+(c?'새 비밀번호 (횟수·시간만 바꾸려면 비워 두기)':'새 비밀번호 (4자 이상)')+pwIn('alkN1')+'</label>'+
+   '<label>새 비밀번호 한 번 더'+pwIn('alkN2')+'</label><div class="alk-note">비밀번호는 브라우저·모바일 폰에 저장되지 않습니다. 복사·붙여넣기 없이 직접 쳐 주세요.</div><label style="font-size:14px"><input type="checkbox" id="alkSee2"> 비밀번호 보기</label>'+
+   '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><label style="margin:0">틀린 횟수 <select id="alkN">'+opt(1,10,n,'번')+'</select></label><span>틀리면</span><label style="margin:0">잠금 시간 <select id="alkM">'+opt(1,10,m,'분')+'</select></label><span>동안 들어올 수 없음</span></div>'+
+   (A.o.shared?'':'<label style="font-size:16px;margin-top:10px"><input type="checkbox" id="alkOpen"'+(c&&c.open?' checked':'')+'> 프로그램을 열 때도 비밀번호 묻기 (프로그램 전체 잠금)</label><div class="alk-note">켜면 프로그램을 열 때마다 먼저 비밀번호(또는 지문)를 묻습니다. "이 기기 기억하기"로 대표님 기기는 묻지 않게 할 수 있습니다.</div>')+
+   (c?'<div class="alk-warn"><b>👆 이 기기에서 지문으로 열기</b>: 지금 <b>'+(A.bioOn()?'켜짐':'꺼짐')+'</b><br>켜 두면 이 기기에서는 비밀번호 두 번 대신 지문(또는 얼굴·Windows Hello)으로 열립니다. 지문은 기기 안에만 있고 이 프로그램으로 오지 않습니다. 비밀번호를 바꾸면 다시 켜야 합니다.<div class="alk-row">'+(A.bioOn()?'<button class="alk-b g" id="alkBioOff">지문으로 열기 끄기</button>':'<button class="alk-b b" id="alkBioOn">👆 지문으로 열기 켜기</button>')+'<button class="alk-b b" id="alkAddFg2">👆 지문 추가</button></div></div>':'<div class="alk-row"><button class="alk-b b" id="alkAddFg2">👆 지문 추가</button></div>')+
+   (A.trusted()?'<div class="alk-warn">이 기기는 관리자 기기로 기억되어 있어 비밀번호를 묻지 않습니다'+(A.trustG().until?' ('+new Date(A.trustG().until).toLocaleDateString('ko-KR')+'까지)':'')+'.<div class="alk-row"><button class="alk-b g" id="alkForget">이 기기 기억 지우기 (다음부터 다시 묻기)</button></div></div>':'')+
+   '<div class="alk-row"><button class="alk-b" id="alkSave">💾 저장</button>'+(c?'<button class="alk-b g" id="alkOff">비밀번호 끄기</button>':'')+'<button class="alk-b g" data-no>닫기</button></div>');
+  const q=s=>w.querySelector(s);w.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>w.remove());
+  q('#alkSee2').onchange=e=>{pwSee(q('#alkN1'),e.target.checked);pwSee(q('#alkN2'),e.target.checked)};
+  secure(q('#alkN1'),t=>toast(t,6000));secure(q('#alkN2'),t=>toast(t,6000));
+  q('#alkAddFg2').onclick=()=>{w.remove();A.addFinger()};
+  if(q('#alkBioOn'))q('#alkBioOn').onclick=async()=>{if(await A.bioEnroll()){w.remove();A.open()}};
+  if(q('#alkForget'))q('#alkForget').onclick=()=>{A.trustS(null,0);A.lock();toast('이 기기 기억을 지웠습니다. 다음부터 관리자 기능에 비밀번호를 다시 묻습니다',8000);w.remove()};
+  if(q('#alkBioOff'))q('#alkBioOff').onclick=()=>{A.bioS(null);toast('이 기기에서 지문으로 열기를 껐습니다',7000);w.remove();A.open()};
+  q('#alkSave').onclick=async()=>{const p1=A.norm(pv(q('#alkN1'))),p2=A.norm(pv(q('#alkN2'))),N=+q('#alkN').value,M=+q('#alkM').value;
+    if(!c&&p1.length<4){toast('새 비밀번호를 4자 이상 넣어 주세요',6000);return}if(p1&&p1.length<4){toast('새 비밀번호는 4자 이상입니다',6000);return}
+    if(p1!==p2){toast('새 비밀번호 두 칸이 서로 다릅니다',6000);return}
+    const x=Object.assign({},c||{});if(p1){x.s=b64(rnd(16));x.h=await A.hash(p1,x.s)}x.n=N;x.m=M;x.at=new Date().toISOString();if(q('#alkOpen'))x.open=q('#alkOpen').checked;
+    try{await A.o.put(x)}catch(e){toast('저장하지 못했습니다: '+(e&&e.message||e),9000);return}
+    ss('unlk',x.h);if(A.trustG())A.trustS(x.h,A.trustG().days||-1);A.failS({});w.remove();toast('✔ 관리자 비밀번호를 저장했습니다 ('+N+'번 틀리면 '+M+'분 막힘). '+A.W+' 관리자 기능은 이제 두 번 넣어야 열립니다',10000);if(p1&&!c)offerBio()};
+  if(q('#alkOff'))q('#alkOff').onclick=async()=>{if(!(await confirmBox('비밀번호 끄기','관리자 비밀번호를 끌까요? 그러면 누구나 '+A.W+' 관리자 기능을 쓸 수 있습니다.','끄기')))return;
+    try{await A.o.put(null)}catch(e){toast('저장하지 못했습니다',8000);return}A.bioS(null);w.remove();toast('관리자 비밀번호를 껐습니다',8000)}};
+
+/* 단추 id 목록을 관리자 기능으로 묶음: {id:'기능 이름'}. 누르면 먼저 비밀번호(또는 지문)를 묻고, 맞으면 그 단추를 다시 눌러 줌. 단추 글자 앞에 ⚠ 가 붙음 */
+A.guard=function(map){A.map=Object.assign(A.map||{},map);st();let g=document.getElementById('alk-gcss');if(!g){g=document.createElement('style');g.id='alk-gcss';document.head.appendChild(g)}
+  g.textContent=Object.keys(A.map).map(i=>'#'+i+'::before').join(',')+'{content:"⚠ "}';
+  if(A._g)return;A._g=1;let pass=null;
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,[data-alk]');if(!b||!b.id||!A.map[b.id])return;if(pass===b){pass=null;return}
+    if(A.botLeft()>0){e.stopImmediatePropagation();e.preventDefault();botScreen();return}if(A.ok()){if(!A.hit()){e.stopImmediatePropagation();e.preventDefault()}return}
+    e.stopImmediatePropagation();e.preventDefault();const id=b.id;A.need(A.map[id]).then(ok=>{if(!ok)return;const x=document.getElementById(id)||b;pass=x;x.click()})},true)};
+/* 프로그램 전체 잠금 (설정에서 켰을 때만, 함께 쓰는 프로그램은 쓰지 않음) */
+let gating=false;
+/* 2026-12-22 대표님 지시 (모든 프로그램): 새 판으로 업데이트되어도 비밀번호를 다시 묻지 않고 예전처럼 들어감.
+   열어 둔 동안 5초마다 "열려 있음(비밀번호 지문 h, 판 번호, 시각)"을 남기고, 새 판으로 다시 켜졌을 때 판 번호가 올라갔고 비밀번호가 같고 10분 안이면 묻지 않음. 같은 판은 예전처럼 물음 */
+A.ver=function(){try{if(A.o.ver){const v=String(A.o.ver()||'');const m=v.match(/(\d+)\.(\d+)(?:\.(\d+))?/);if(m)return m[3]!=null?+m[1]*1e6+ +m[2]*1e3+ +m[3]:+m[2]}
+  let m=String(document.title||'').match(/Ver\s*0\.(\d+)/i);if(m)return +m[1];
+  const el=document.querySelector('[id*=ver],[class*=ver]');m=el&&String(el.textContent||'').match(/Ver\s*0\.(\d+)/i);if(m)return +m[1];
+  m=String(document.body&&document.body.innerText||'').slice(0,4000).match(/Ver\s*0\.(\d+)/i);return m?+m[1]:0}catch(e){return 0}};
+A.UPT=10*60000;
+A.liveW=function(){try{const c=A.cfg();if(!c||!A._opened)return;const v=A.ver();if(v)ls('live',{h:c.h,v,t:Date.now()})}catch(e){}};
+A.updPass=function(){const c=A.cfg(),P=lg('live',null),v=A.ver();if(!c||!P||!v||P.h!==c.h||!(v>+P.v)||!(Date.now()-P.t<A.UPT))return false;
+  A._opened=true;A.bioFix();ls('live',{h:c.h,v:P.v,t:P.t});
+  setTimeout(()=>toast('✔ 새 판 Ver 0.'+(v>=1e6?Math.floor(v/1e3)%1e3+'.'+v%1e3:v)+'으로 바뀌었습니다. 업데이트로 다시 열려 비밀번호를 다시 묻지 않았습니다',9000),1200);return true};
+A.gate=async function(){const c=A.cfg();if(gating||A._opened||A.o.shared||!c||!c.open||A.ok())return;if(A.updPass())return;gating=true;st();
+  const cv=document.createElement('div');cv.id='alk-cover';cv.className='alk-bg full';document.body.appendChild(cv);
+  while(!(await A.ask('프로그램 열기',true))){}A._opened=true;A.liveW();cv.remove();gating=false};   /* 한 번 열면 이 창을 닫을 때까지 (다시 열면 또 물음) */
+A.init=function(o){A.o=Object.assign({name:'프로그램',ns:'app',shared:false},o);const gt=()=>{A.gate();setInterval(A.gate,1500);setInterval(()=>{if(!document.hidden)A.liveW()},5000);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)A.liveW()});root.addEventListener&&root.addEventListener('pagehide',A.liveW)};if(document.body)setTimeout(gt,0);else document.addEventListener('DOMContentLoaded',gt);if(document.body)A.botCheck();else document.addEventListener('DOMContentLoaded',A.botCheck);return A};
+root.ADMLOCK=A;
+})(typeof window!=='undefined'?window:this);
+
+</script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
 import {
   getFirestore, collection, doc, addDoc, updateDoc, deleteDoc,
   onSnapshot, query, orderBy, limit, limitToLast, writeBatch, deleteField,
-  serverTimestamp
+  serverTimestamp, getDocs, getDoc, setDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
 /* ====================================================================
@@ -1142,12 +1489,12 @@ const trashCol = collection(db, 'trash');
 // 0.4 야적장 칸 위치·숨김 (settings/yard), 바꾸기 전 모습은 undo에 남김
 let yardCfg = null, yardCur = { afterCat:'__top', hidden:false };
 let yardPosDone = false;
-const PAL_URL = 'https://ds4eqm-lgtm.github.io/commerce-insight/pallet/';
+const PAL_URL = 'https://ds4eqm-lgtm.github.io/inventory/pallet/?v=0.82';  // 0.42 재고관리와 함께 올리는 야적장 화면 (기록은 같은 곳, 출입증 없음)
 let palKey = null, palKeyReady = false, yardFr = null, yardWait = null;
 function palLocalTok(){ try{ const c = JSON.parse(localStorage.getItem('pl1_cfg') || 'null'); return c && c.tok ? String(c.tok) : null; }catch(e){ return null; } }
 function palEnc(t){ return btoa(t.split('').reverse().join('')); }
 function palDec(k){ try{ return atob(k).split('').reverse().join(''); }catch(e){ return null; } }
-function palUrl(){ const t = palLocalTok() || palKey; return PAL_URL + (t ? '?in=inv#t=' + encodeURIComponent(t) : ''); }
+function palUrl(){ const t = palLocalTok() || palKey; return PAL_URL + (t ? '&in=inv#t=' + encodeURIComponent(t) : ''); }
 function palShare(){}
 window.addEventListener('storage', (e)=>{ if(e.key === 'pl1_cfg') palShare(); });
 function yardLoad(){ if(!yardFr) return; clearTimeout(yardWait);
@@ -1192,9 +1539,76 @@ async function hideYard(){
   await setYard({ hidden:true }, label);
   if(trashId) showUndoToast(trashId, label);
 }
+/* 0.29 관리자 비밀번호 (지침 43·44): settings/admin 에 PBKDF2 지문만, 모든 기기 공통 */
+let admCfg = null;
+onSnapshot(collection(db, 'settings'), (snap)=>{ const d = snap.docs.find(x=>x.id === 'admin'); const v = d ? d.data() : null; admCfg = v && v.h && !v.off ? v : null; });
+ADMLOCK.init({ name:'새로고침 재고관리', ns:'inv', shared:true, toast:(t,ms)=>shToast(t,ms), get:()=>admCfg,
+  put: async (v)=>{ const data = v || { off:true, at:new Date().toISOString() }; await commitInChunks([{ type:'set', ref: doc(db,'settings','admin'), data }]); admCfg = v; addLog(v ? `[관리자 비밀번호] 정함/바꿈 (${v.n}번 틀리면 ${v.m}분 막힘)` : '[관리자 비밀번호] 끔'); } });
+document.getElementById('btnAdmPw').addEventListener('click', ()=> ADMLOCK.open());
+/* 0.45 플로우 실시간 알림: 재고를 바꾼 기기가 그 자리에서 바로 플로우 웹훅(방마다, 그 방 글쓰기만 되는 주소)으로 글을 올림. 설정은 settings/flowLive */
+let flowLiveCfg = null, flowLiveAt = 0;
+const FLOW_SKIP = ['[야적장] 야적장 위로 올림', '[야적장] 야적장 아래로 내림', '[이름 변경]', '[이름 고침]', '[관리자', '[플로우 알림]'];
+function flowWhen(x){ try{ const d = x && x.toDate ? x.toDate() : new Date(x); if(isNaN(d)) return ''; const p = Object.fromEntries(new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(d).map(x=>[x.type,x.value])); const h = +p.hour % 24; return `${p.year}.${p.month}.${p.day} ${h<12?'오전':'오후'} ${String(h%12||12).padStart(2,'0')}시 ${p.minute}분 ${p.second}초`; }catch(e){ return ''; } }
+async function flowCfgGet(){ if(Date.now() - flowLiveAt < 60000) return flowLiveCfg; flowLiveAt = Date.now();
+  try{ const c = await getDoc(doc(db,'settings','flowLive')); flowLiveCfg = c.exists() && !c.data().off ? c.data() : null; }catch(e){} return flowLiveCfg; }
+async function flowHook(h, title, text){
+  const r = await fetch(h.u, { method:'POST', headers:{ 'Content-Type':'application/json', 'x-flow-webhook-token': h.t }, body: JSON.stringify({ title, text }) });
+  if(!r.ok){ let m = 'HTTP ' + r.status; try{ const j = await r.json(); m = ((j.response||j).error||{}).message || m; }catch(e){} throw new Error(m); } return true; }
+/* 0.48 옛 판(플로우 보내기가 없는 판)을 쓰는 직원 기기에서 고쳐도 빠지지 않게: 재고관리를 열어 둔 기기 아무거나 새 변경 기록을 보면
+   flowSent/<기록 id> 를 먼저 차지한 한 기기만 플로우에 올림 (두 번 올라가지 않음) */
+const flowSeen = new Set(), flowBoot = Date.now();
+async function flowRelay(list){ try{
+  const c = await flowCfgGet(); if(!c || !(c.h||[]).length) return;
+  const ca = c.at && c.at.toDate ? c.at.toDate().getTime() : 0;
+  for(const l of list){ if(!l || flowSeen.has(l.id)) continue; flowSeen.add(l.id);
+    const t = l.createdAt && l.createdAt.toDate ? l.createdAt.toDate().getTime() : Date.now();
+    if(t < flowBoot - 120000 || t < ca || Date.now() - t > 30*60000) continue;
+    const msg = String(l.message||''); if(!msg || msg.startsWith('[야적장 → ') || FLOW_SKIP.some(x=> msg.startsWith(x))) continue;
+    let mine = false;
+    try{ mine = await runTransaction(db, async tx=>{ const r = doc(db,'flowSent', l.id); const s = await tx.get(r); if(s.exists()) return false; tx.set(r, { at: serverTimestamp(), by: userName || '', msg: msg.slice(0,80) }); return true; }); }catch(e){ console.error(e); }
+    if(mine) await window.flowLiveSend(msg, l.author);
+  } }catch(e){ console.error(e); } }
+window.flowLiveSend = async function(msg, by){
+  try{ msg = String(msg||''); if(!msg || FLOW_SKIP.some(x=> msg.startsWith(x))) return;
+    const c = await flowCfgGet(); if(!c || !(c.h||[]).length) return;
+    const who = by || userName || '이름없음', now = new Date();
+    const title = '재고 변동 · ' + who + ' · ' + flowWhen(now);
+    const text = msg + '\n\n' + flowWhen(now) + ' · ' + who + '\n새로고침 재고관리: https://ds4eqm-lgtm.github.io/inventory/';
+    const bad = [];
+    for(const h of c.h){ try{ await flowHook(h, title.slice(0,200), text.slice(0,9900)); }catch(e){ bad.push(h.n + ': ' + e.message); } }
+    setDoc(doc(db,'settings','flowStatus'), { msg: bad.length ? '⚠ 보내기 실패 ' + bad.join(' / ') : '✔ 보냄: ' + msg.slice(0,60), at: serverTimestamp() }).catch(()=>{});
+  }catch(e){ console.error(e); } };
+async function flowStatDraw(){ const el = document.getElementById('flowStat'); try{
+  const [c, st] = await Promise.all([getDoc(doc(db,'settings','flowLive')), getDoc(doc(db,'settings','flowStatus'))]);
+  let h = c.exists() && !c.data().off ? `✔ 알림 켜짐 · ${(c.data().h||[]).map(x=> escapeHtml(x.n)).join(', ')}<br>넣은 사람 ${escapeHtml(c.data().by||'')} · ${flowWhen(c.data().at)}` : '아직 연결하지 않았습니다. 넣으면 그때부터 재고 변동이 바로 올라갑니다.';
+  if(st.exists()){ const s = st.data(); h += `<br>마지막 알림: ${flowWhen(s.at)} · ${escapeHtml(s.msg||'')}`; }
+  el.innerHTML = h; }catch(e){ el.textContent = '상태를 불러오지 못했습니다: ' + e.message; } }
+document.getElementById('btnFlowKey').addEventListener('click', async ()=>{
+  if(!(await ADMLOCK.need('플로우 알림 연결'))) return;
+  ['flowU1','flowT1','flowU2','flowT2'].forEach(i=> document.getElementById(i).value = '');
+  document.getElementById('flowOverlay').classList.add('open'); flowStatDraw(); });
+document.getElementById('flowClose').addEventListener('click', ()=> document.getElementById('flowOverlay').classList.remove('open'));
+document.getElementById('flowSave').addEventListener('click', async ()=>{
+  const v = id=> document.getElementById(id).value.trim();
+  const rows = [['대표님 방', v('flowU1'), v('flowT1')], ['실장님 재고방', v('flowU2'), v('flowT2')]].filter(r=> r[1] || r[2]);
+  if(!rows.length){ alert('① 대표님 방의 웹훅 주소와 토큰을 붙여 넣어 주세요'); return; }
+  for(const r of rows){ if(!/^https:\/\/api\.flow\.team\/webhook\/[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)?\/?$/.test(r[1])){ alert(r[0] + ' 웹훅 주소가 https://api.flow.team/webhook/… 모양이 아닙니다'); return; } if(!r[2]){ alert(r[0] + ' 토큰을 넣어 주세요'); return; } }
+  const btn = document.getElementById('flowSave'); btn.disabled = true; btn.textContent = '시험 글 올리는 중…';
+  try{
+    const old = (await flowCfgGet() || {}).h || [], hs = [], bad = [];
+    for(const r of rows){ const h = { n: r[0], u: r[1].replace(/\/service\/?$|\/$/,'') + '/service', t: r[2] };
+      try{ await flowHook(h, '재고 알림 연결 시험', '새로고침 재고관리와 이 방이 연결되었습니다. 앞으로 재고가 바뀌면 바로 여기에 올라갑니다.\n' + flowWhen(new Date())); hs.push(h); }catch(e){ bad.push(r[0] + ' → ' + e.message); } }
+    if(!hs.length){ alert('시험 글을 올리지 못했습니다.\n' + bad.join('\n') + '\n\n웹훅 주소와 토큰이 맞는지 확인해 주세요.'); return; }
+    old.forEach(o=> { if(!hs.some(h=> h.n === o.n)) hs.push(o); });
+    await setDoc(doc(db,'settings','flowLive'), { h: hs, by: userName || '이름없음', at: serverTimestamp() });
+    flowLiveAt = 0; addLog('[플로우 알림] ' + hs.map(h=> h.n).join(', ') + ' 연결');
+    ['flowU1','flowT1','flowU2','flowT2'].forEach(i=> document.getElementById(i).value = '');
+    alert('✔ 시험 글을 올렸습니다' + (bad.length ? '\n(못 올린 곳: ' + bad.join(', ') + ')' : '') + '\n이제부터 재고가 바뀌면 그 순간 플로우에 올라갑니다.'); flowStatDraw();
+  }catch(e){ alert('저장하지 못했습니다: ' + e.message); }
+  finally{ btn.disabled = false; btn.textContent = '넣고 시험 글 올리기'; } });
 const undoCol = collection(db, 'undo');
 let undoList = [];
-onSnapshot(query(undoCol, orderBy('createdAt','desc'), limit(100)), (snap)=>{ undoList = snap.docs.map(d=>({ id:d.id, ...d.data() })); });
+onSnapshot(query(undoCol, orderBy('createdAt','desc'), limit(300)), (snap)=>{ undoList = snap.docs.map(d=>({ id:d.id, ...d.data() })); try{ invHistDraw && invHistDraw(); }catch(e){} try{ undoPaint(); }catch(e){} });
 async function snapUndo(catIds, label, extra){
   try{
     catIds = [...new Set(catIds.filter(Boolean))];
@@ -1205,20 +1619,127 @@ async function snapUndo(catIds, label, extra){
 }
 async function undoCat(catId){
   const cname = (categories.find(c=>c.id===catId) || {}).name || '';
-  const u = undoList.find(x=>!x.used && (x.catIds||[]).includes(catId));
+  const u = undoList.find(x=>!x.used && !x.isUndo && (x.catIds||[]).includes(catId));
   if(!u){ alert((catId === '__yard' ? '야적장' : cname) + ' 분류에는 되돌릴 작업이 없어요'); return; }
-  if(!confirm(`바로 전 작업을 되돌릴까요\n\n${u.label}\n(${u.author || ''} · ${formatTime(u.createdAt)})\n\n되돌린 것도 기록에 남아요`)) return;
-  const keep = new Set((u.items||[]).map(x=>x.id));
-  const ops = [];
-  items.filter(i=>u.catIds.includes(i.categoryId) && !keep.has(i.id)).forEach(i=>ops.push({ type:'delete', ref: doc(db,'items', i.id) }));
-  (u.cats||[]).forEach(c=>ops.push({ type:'set', ref: doc(db,'categories', c.id), data: c.data }));
-  (u.items||[]).forEach(it=>ops.push({ type:'set', ref: doc(db,'items', it.id), data: it.data }));
-  if(u.yard) ops.push({ type:'set', ref: doc(db,'settings','yard'), data: u.yard });
-  ops.push({ type:'update', ref: doc(db,'undo', u.id), data: { used:true, usedBy: userName, usedAt: serverTimestamp() } });
-  try{ await commitInChunks(ops); addLog(`[되돌리기] ${u.label} → 그 전으로 되돌림`); }
+  const T = fmtSec(u.createdAt);
+  if(!confirm(`이 분류에서 바로 전 작업을 뒤로 되돌릴까요\n\n「${u.label}」\n${u.author || ''} · 그 작업을 한 시각 ${T}\n\n되돌린 것도 기록에 남고 [앞으로 되돌리기 ▶]로 다시 살릴 수 있어요`)) return;
+  try{ await restoreSnaps([u], [u], `◀ 뒤로 되돌림: ${u.label} (그 기록을 고친 시각 ${T})`); addLog(`[뒤로 되돌리기] ${u.label} → 그 전으로 되돌림 (그 작업을 한 시각 ${T})`);
+    try{ invToast(`◀ 뒤로 되돌렸습니다: ${u.label}\n그 작업을 한 시각 ${T}`); }catch(e){} }
   catch(err){ console.error(err); alert('되돌리는 중 문제가 생겼어요. 잠시 후 다시 해주세요'); }
 }
-
+/* ===== 0.32 지침 50: 고친 이력 — 누가·언제(초까지)·무엇을(전→후), [↶ 직전 취소], [↶ 이 고침 전으로 되돌리기], [↷ 다시 하기] =====
+   되돌릴 때마다 그 직전 모습도 따로 남겨(isUndo) 되돌림을 다시 하기로 되돌릴 수 있게 한다. */
+function fmtSec(ts){ const d = ts && ts.toDate ? ts.toDate() : null; if(!d) return '저장중'; const p=n=>String(n).padStart(2,'0'), h=d.getHours();
+  return d.getFullYear()+'.'+p(d.getMonth()+1)+'.'+p(d.getDate())+' '+(h<12?'오전 ':'오후 ')+p(h%12||12)+'시 '+p(d.getMinutes())+'분 '+p(d.getSeconds())+'초'; }
+const tms = x => x && x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : Date.now();
+/* 여러 묶음(스냅샷) 가운데 분류마다 가장 이른 것으로 그 분류를 되돌림 */
+async function restoreSnaps(docs, markUsed, label, extra){
+  const pick = new Map();
+  docs.slice().sort((a,b)=>tms(a)-tms(b)).forEach(u=>(u.catIds||[]).forEach(c=>{ if(!pick.has(c)) pick.set(c,u); }));
+  const catIds = [...pick.keys()];
+  await snapUndo(catIds, label, { isUndo:true, of: markUsed.map(x=>x.id), ...(pick.has('__yard') ? { yard:{ ...yardCur } } : {}), ...(extra||{}) });
+  const sets = [], keep = new Set();
+  pick.forEach((u,c)=>{
+    if(c === '__yard'){ if(u.yard) sets.push({ type:'set', ref: doc(db,'settings','yard'), data: u.yard }); return; }
+    (u.cats||[]).filter(x=>x.id===c).forEach(x=>sets.push({ type:'set', ref: doc(db,'categories', x.id), data: x.data }));
+    (u.items||[]).filter(it=>it.data && it.data.categoryId===c).forEach(it=>{ keep.add(it.id); sets.push({ type:'set', ref: doc(db,'items', it.id), data: it.data }); });
+  });
+  const dels = items.filter(i=>pick.has(i.categoryId) && !keep.has(i.id)).map(i=>({ type:'delete', ref: doc(db,'items', i.id) }));
+  const marks = markUsed.map(x=>({ type:'update', ref: doc(db,'undo', x.id), data: { used:true, usedBy: userName || '', usedAt: serverTimestamp() } }));
+  await commitInChunks([...dels, ...sets, ...marks]);
+}
+/* 0.35 지침 51·52·53: [◀ 뒤로 되돌리기]·[앞으로 되돌리기 ▶] 짝, 누르기 전 미리 보기, 알림·기록에 연월일 시분초 */
+const backNext = ()=>undoList.find(x=>!x.used && !x.isUndo) || null;
+function fwdNext(){ for(const x of undoList){ if(x.used) continue; return x.isUndo ? x : null; } return null; }
+function origOf(r){ const L = undoList.filter(x=>(r.of||[]).includes(x.id)); return L.length ? L.reduce((a,b)=>tms(a)<tms(b)?a:b) : null; }
+const origLab = r => String(r.label||'').replace(/^(↶|◀) ?(직전 취소: |뒤로 되돌림: )?/,'').replace(/ \(그 기록을 고친 시각 [^)]*\)$/,'');
+function undoPeek(){ const b = backNext(), f = fwdNext(), o = f && origOf(f);
+  return { b: b ? `「${b.label}」 (${b.author||''} · 고친 시각 ${fmtSec(b.createdAt)})` : '', f: f ? `「${origLab(f)}」 (처음 한 시각 ${o?fmtSec(o.createdAt):'모름'}, 뒤로 되돌린 시각 ${fmtSec(f.createdAt)})` : '' }; }
+function invToast(t){ let el = document.getElementById('invToast'); if(!el){ el = document.createElement('div'); el.id = 'invToast'; el.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:#222;color:#fff;padding:12px 14px;border-radius:10px;max-width:92%;font-size:15px;line-height:1.5;white-space:pre-line;box-shadow:0 4px 16px rgba(0,0,0,.35)'; el.onclick = ()=>el.remove(); document.body.appendChild(el); }
+  el.textContent = t + '\n(누르면 닫힘)'; clearTimeout(invToast.t); invToast.t = setTimeout(()=>{ try{ el.remove(); }catch(e){} }, 12000); }
+function undoPaint(){ const p = undoPeek(), a = document.getElementById('btnUndoLast'), c = document.getElementById('btnRedoLast'), L = document.getElementById('undoPeekLine');
+  if(a){ a.disabled = !p.b; a.style.opacity = p.b ? '' : '.45'; } if(c){ c.disabled = !p.f; c.style.opacity = p.f ? '' : '.45'; }
+  const h = `<div>◀ 뒤로 되돌리기를 누르면: ${p.b ? '<b>'+escapeHtml(p.b)+'</b> → 이것이 되돌아갑니다' : '되돌릴 것 없음'}</div><div>앞으로 되돌리기 ▶를 누르면: ${p.f ? '<b>'+escapeHtml(p.f)+'</b> → 이것이 다시 살아납니다' : '앞으로 돌릴 것 없음'}</div>`;
+  if(L) L.innerHTML = h; document.querySelectorAll('.ih-pk').forEach(x=>x.innerHTML = h); }
+async function undoLastAll(){
+  const u = backNext();
+  if(!u){ alert('뒤로 되돌릴 작업이 없어요'); return; }
+  const T = fmtSec(u.createdAt);
+  if(!confirm(`뒤로 되돌릴까요? 아래 작업이 되돌아가요.\n\n「${u.label}」\n${u.author || ''} · 그 작업을 한 시각 ${T}\n\n되돌린 것도 기록에 남고 [앞으로 되돌리기 ▶]로 다시 살릴 수 있어요`)) return;
+  try{ await restoreSnaps([u], [u], `◀ 뒤로 되돌림: ${u.label} (그 기록을 고친 시각 ${T})`); addLog(`[뒤로 되돌리기] ${u.label} → 그 전으로 되돌림 (그 작업을 한 시각 ${T})`);
+    invToast(`◀ 뒤로 되돌렸습니다: ${u.label}\n그 작업을 한 시각 ${T}`); }
+  catch(err){ console.error(err); alert('되돌리는 중 문제가 생겼어요. 잠시 후 다시 해주세요'); }
+}
+async function redoLastAll(){ const f = fwdNext(); if(!f){ alert('앞으로 되돌릴 것이 없어요'); return; } await redoUndo(f.id); }
+/* ↶ 이 고침 전으로: 그 작업과 그 뒤 작업 모두 (분류마다 그 시점 모습으로) */
+async function undoToPoint(id){
+  const i = undoList.findIndex(x=>x.id===id); if(i<0) return;
+  const u = undoList[i], t0 = tms(u);
+  const newer = undoList.filter(x=>tms(x) >= t0);             /* 이 시점 뒤에 남긴 모든 모습 (되돌림 포함) */
+  const act = newer.filter(x=>!x.used && !x.isUndo);
+  if(!confirm(`${fmtSec(u.createdAt)} · ${u.author||''}\n「${u.label}」\n\n이 작업 전 모습으로 되돌릴까요?\n그 뒤에 한 작업 ${act.length}가지가 함께 되돌아가요.\n되돌린 것도 기록에 남고 [↷ 다시 하기]로 다시 돌릴 수 있어요`)) return;
+  try{ await restoreSnaps(newer, act, `↶ 되돌림 (${act.length}가지): ${fmtSec(u.createdAt)} 「${u.label}」 전으로`); addLog(`[되돌리기] ${fmtSec(u.createdAt)} 「${u.label}」 전으로 (${act.length}가지)`); }
+  catch(err){ console.error(err); alert('되돌리는 중 문제가 생겼어요. 잠시 후 다시 해주세요'); }
+}
+/* 앞으로 되돌리기 ▶: 뒤로 되돌리기 바로 전 모습으로 (처음 한 시각·뒤로 되돌린 시각 초까지) */
+async function redoUndo(id){
+  const r = undoList.find(x=>x.id===id); if(!r || r.used) return;
+  const o = origOf(r), T0 = o ? fmtSec(o.createdAt) : '모름', T1 = fmtSec(r.createdAt), w = origLab(r);
+  if(!confirm(`앞으로 되돌릴까요? 아래 것이 다시 살아나요.\n\n「${w}」\n처음 한 시각 ${T0}\n뒤로 되돌린 시각 ${T1}`)) return;
+  try{
+    const ops = [];
+    (r.catIds||[]).forEach(c=>{ if(c==='__yard'){ if(r.yard) ops.push({ type:'set', ref: doc(db,'settings','yard'), data: r.yard }); } });
+    const keep = new Set((r.items||[]).map(x=>x.id));
+    items.filter(i=>(r.catIds||[]).includes(i.categoryId) && !keep.has(i.id)).forEach(i=>ops.push({ type:'delete', ref: doc(db,'items', i.id) }));
+    (r.cats||[]).forEach(c=>ops.push({ type:'set', ref: doc(db,'categories', c.id), data: c.data }));
+    (r.items||[]).forEach(it=>ops.push({ type:'set', ref: doc(db,'items', it.id), data: it.data }));
+    ops.push({ type:'update', ref: doc(db,'undo', r.id), data: { used:true, usedBy: userName || '', usedAt: serverTimestamp() } });
+    (r.of||[]).forEach(id=>ops.push({ type:'update', ref: doc(db,'undo', id), data: { used:false } }));
+    await commitInChunks(ops); addLog(`[앞으로 되돌리기] ${w} (처음 한 시각 ${T0}, 뒤로 되돌린 시각 ${T1})`);
+    invToast(`앞으로 되돌렸습니다 ▶ ${w}\n처음 한 시각 ${T0} · 뒤로 되돌린 시각 ${T1}`);
+  }catch(err){ console.error(err); alert('다시 하는 중 문제가 생겼어요. 잠시 후 다시 해주세요'); }
+}
+let invHistLogs = [], invHistDraw = null;
+async function openInvHist(){
+  try{ const sn = await getDocs(query(logsCol, orderBy('createdAt','desc'), limit(600))); invHistLogs = sn.docs.map(d=>({ id:d.id, ...d.data() })); }catch(e){ invHistLogs = logs.slice(); }
+  const ov = document.createElement('div'); ov.className = 'ih-bg';
+  ov.innerHTML = `<div class="ih-box"><div class="ih-top"><b style="flex:1;font-size:19px">📜 고친 이력</b><button type="button" class="ih-b x" data-close>닫기 ✕</button></div>
+    <div class="ih-note">누가·언제(초까지)·무엇을 넣고 고치고 옮기고 지웠는지 모두 남습니다. 바뀌기 전 → 바뀐 뒤는 아래 작은 글씨에 나옵니다. [↶ 이 고침 전으로 되돌리기]는 그 작업과 그 뒤 작업을 한꺼번에 되돌립니다. 되돌린 것도 남고 [앞으로 되돌리기 ▶]로 다시 살립니다.</div>
+    <div class="ih-top"><button type="button" class="ih-b u" id="ihLast">◀ 뒤로 되돌리기</button><button type="button" class="ih-b g" id="ihFwd">앞으로 되돌리기 ▶</button></div><div class="ih-pk ih-note"></div><div class="ih-top"><input class="ih-in" id="ihF" placeholder="찾기: 상품·분류 이름, 고친 사람, 날짜" autocomplete="off"></div>
+    <div id="ihList"></div><div class="ih-bot"><button type="button" class="ih-b x" data-close>닫기 ✕</button></div></div>`;
+  document.body.appendChild(ov);
+  const close = ()=>{ ov.remove(); invHistDraw = null; };
+  ov.addEventListener('click', e=>{ if(e.target===ov || e.target.hasAttribute('data-close')) close(); });
+  let f = '';
+  const detail = u => { const t = tms(u); const L = invHistLogs.filter(l=>l.author===u.author && tms(l) >= t-2000 && tms(l) <= t+20000 && !/^\[(되돌리기|직전 취소|다시 하기|뒤로 되돌리기|앞으로 되돌리기|야적장 )/.test(l.message||'')).sort((a,b)=>tms(a)-tms(b)); return L.length ? L[0].message : ''; };
+  invHistDraw = ()=>{
+    const done = new Set(); undoList.forEach(x=>{ if(x.isUndo && !x.used) (x.of||[]).forEach(id=>done.add(id)); });
+    const yl = invHistLogs.filter(l=>/^\[야적장 (넣음|고침|비움|칸 옮김|되돌리기|→)/.test(l.message||'')).map(l=>({ id:'y_'+l.id, yardRow:true, label:l.message, author:l.author, createdAt:l.createdAt }));  // 0.49 야적장 고친 것도 함께
+    const rows = undoList.concat(yl).sort((a,b)=>tms(b)-tms(a)).filter(u=>!f || (u.label+' '+(u.author||'')+' '+fmtSec(u.createdAt)+' '+(u.yardRow?'':detail(u))).includes(f));
+    const per = Math.max(6, Math.floor((window.innerHeight||700)/110));
+    ov.querySelector('#ihList').innerHTML = rows.length ? rows.map((u,i)=>{ if(u.yardRow) return `<div class="ih-r"><span class="ih-tag" style="background:#6d4c41">야적장</span><b>${escapeHtml(u.label||'')}</b><div class="ih-t">${fmtSec(u.createdAt)} · ${escapeHtml(u.author||'이름없음')}</div><div><button type="button" class="ih-b" data-yh title="야적장 칸 되돌리기는 야적장 고친 이력에서 합니다. 누르면 야적장 고친 이력이 열립니다">야적장 고친 이력에서 되돌리기 열기</button></div></div>` + (i && i%per===0 ? '<div class="ih-bot"><button type="button" class="ih-b x" data-close>닫기 ✕</button></div>' : '');
+      const d = detail(u), off = u.used;
+      const btn = u.isUndo ? (!u.used ? `<button type="button" class="ih-b g" data-re="${u.id}">이것 앞으로 되돌리기 ▶</button>` : '')
+                           : (!u.used ? `<button type="button" class="ih-b u" data-tp="${u.id}">↶ 이 고침 전으로 되돌리기</button>` : '');
+      return `<div class="ih-r${off?' off':''}"><span class="ih-tag${u.isUndo?' un':''}">${u.isUndo?'뒤로':'작업'}</span><b>${escapeHtml(u.label||'')}</b>${off?' <span class="ih-t">(되돌려짐'+(u.usedBy?' · '+escapeHtml(u.usedBy):'')+')</span>':''}
+        <div class="ih-t">${fmtSec(u.createdAt)} · ${escapeHtml(u.author||'이름없음')}</div>${d?`<div class="ih-d">${escapeHtml(d)}</div>`:''}<div>${btn}</div></div>` + (i && i%per===0 ? '<div class="ih-bot"><button type="button" class="ih-b x" data-close>닫기 ✕</button></div>' : ''); }).join('')
+      : '<div class="ih-t" style="padding:10px">'+(f?'찾는 이력이 없어요':'아직 고친 이력이 없어요')+'</div>';
+    ov.querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>undoToPoint(b.dataset.tp));
+    ov.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>redoUndo(b.dataset.re));
+    ov.querySelectorAll('[data-yh]').forEach(b=>b.onclick=()=>{ close(); try{ const w = yardFr && yardFr.contentWindow; if(w && w.openHist){ yardFr.scrollIntoView({block:'center'}); w.openHist(); return; } }catch(e){} window.open(PAL_URL, '_blank'); });
+    ov.querySelector('#ihLast').disabled = !backNext(); ov.querySelector('#ihFwd').disabled = !fwdNext(); undoPaint();
+  };
+  ov.querySelector('#ihF').oninput = e=>{ f = e.target.value.trim(); invHistDraw(); };
+  ov.querySelector('#ihLast').onclick = ()=>undoLastAll(); ov.querySelector('#ihFwd').onclick = ()=>redoLastAll();
+  invHistDraw();
+}
+(()=>{ const st = document.createElement('style'); st.textContent = `.ih-bg{position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.5);overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:12px 0}
+.ih-box{background:#fff;color:#222;border-radius:14px;padding:14px;width:96%;max-width:760px;font-size:15px;line-height:1.55}.ih-top{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.ih-b{font-size:15px;padding:8px 12px;border:0;border-radius:9px;background:#555;color:#fff;cursor:pointer;margin-top:4px}.ih-b.u{background:#b3541e}.ih-b.g{background:#2e7d32}.ih-b.x{background:#777}.ih-b:disabled{opacity:.45}
+.ih-in{flex:1;min-width:160px;font-size:16px;padding:7px;border:1px solid #bbb;border-radius:8px}.ih-r{border-top:1px solid #e3e3e3;padding:7px 2px}.ih-r.off{opacity:.55}.ih-t{font-size:13px;color:#666}.ih-d{font-size:14px;color:#1b4f72;margin-left:6px}
+.ih-tag{display:inline-block;font-size:12px;color:#fff;border-radius:6px;padding:1px 6px;margin-right:5px;background:#1f5fa0}.ih-tag.un{background:#666}.ih-note{font-size:13px;color:#555;margin-bottom:6px}.ih-bot{display:flex;justify-content:flex-end;margin-top:8px}`; document.head.appendChild(st); })();
+document.getElementById('btnUndoLast').onclick = ()=>undoLastAll(); document.getElementById('btnRedoLast').onclick = ()=>redoLastAll(); setTimeout(()=>{ try{ undoPaint(); }catch(e){} }, 1500);
+document.getElementById('btnHistAll').onclick = ()=>openInvHist();
 
 // 0.13 5초 누르기 → 고치기 (모든 대표님 프로그램 공통 규칙)
 function hold5(el, fire){ if(!el || el._h5) return; el._h5 = true; let tm = null, sx = 0, sy = 0, fired = false;
@@ -1345,8 +1866,9 @@ updateUserChip();
 if(!userName) openNameSheet();
 
 async function addLog(message){
+  if(!ADMLOCK.hit()) return;
   try{
-    await addDoc(logsCol, { message, author: userName || '이름없음', createdAt: serverTimestamp() });
+    await addDoc(logsCol, { message, author: userName || '이름없음', createdAt: serverTimestamp() });  // 0.48 플로우 글은 아래 flowRelay 가 기록을 보고 한 번만 보냄
   }catch(e){ console.error(e); }
 }
 
@@ -1389,7 +1911,7 @@ onSnapshot(query(itemsCol, orderBy('createdAt','asc')), { includeMetadataChanges
 
 onSnapshot(query(logsCol, orderBy('createdAt','asc'), limitToLast(60)), (snap)=>{
   logs = snap.docs.map(d=>({ id:d.id, ...d.data() }));
-  renderLogs();
+  renderLogs(); flowRelay(logs);
 }, (err)=>{ console.error(err); });
 
 function renderLogs(){
@@ -1412,16 +1934,24 @@ function renderLogs(){
 }
 document.getElementById('lastLog').addEventListener('click', ()=>{ const sec = document.querySelector('.log-section'); if(sec) sec.scrollIntoView({ block:'end', behavior:'smooth' }); const l = document.getElementById('logList'); setTimeout(()=>{ l.scrollTop = l.scrollHeight; }, 400); });
 
+/* 0.41 수량·가격 칸에 글자·괄호·기호도 넣음. 숫자만(쉼표 허용) 쓰면 예전처럼 숫자로 저장·계산, 아니면 쓴 그대로 글자로 저장 */
+function isNumTxt(v){ if(typeof v === 'number') return isFinite(v); const t = String(v==null?'':v).replace(/,/g,'').trim(); return t !== '' && /^[-+]?(\d+\.?\d*|\.\d+)$/.test(t); }
+function numOf(v){ return Number(String(v).replace(/,/g,'').trim()); }
+function priceOf(v){ const t = String(v==null?'':v).trim(); if(t === '') return 0; return isNumTxt(t) ? numOf(t) : t; }
+function sameVal(a, b){ return isNumTxt(a) && isNumTxt(b) ? numOf(a) === numOf(b) : String(a==null?'':a) === String(b==null?'':b); }
 function formatWon(n){
-  return Math.round(Number(n||0)).toLocaleString('ko-KR') + '원';
+  if(n != null && n !== '' && !isNumTxt(n)) return String(n);
+  return Math.round(Number(String(n||0).replace(/,/g,''))||0).toLocaleString('ko-KR') + '원';
 }
 
 // 수량은 소수점 둘째 자리까지 표시 (예: 4.6박스, 2.25롤)
 function roundQty(n){
-  return Math.round(Number(n||0) * 100) / 100;
+  if(n != null && n !== '' && !isNumTxt(n)) return String(n).trim();
+  return Math.round(Number(String(n||0).replace(/,/g,'')) * 100) / 100;
 }
 function formatQty(n){
-  return roundQty(n).toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+  const r = roundQty(n); if(typeof r === 'string') return r;
+  return r.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
 }
 
 function escapeHtml(str){
@@ -1602,9 +2132,9 @@ function render(){ requestAnimationFrame(()=>{ try{ placeYard(); }catch(e){} });
           <button type="button" data-action="catup" ${catIdx===0 || search ? 'disabled' : ''}>▲</button>
           <button type="button" data-action="catdown" ${catIdx===sortedCategories.length-1 || search ? 'disabled' : ''}>▼</button>
         </div>
-        <button class="icon-btn" data-action="movecat" data-id="${cat.id}">이동</button>
+        <button class="icon-btn" data-action="movecat" data-id="${cat.id}" title="⚠ 관리자 기능 (관리자 비밀번호 두 번)">⚠ 이동</button>
         <button class="icon-btn undo-btn" data-action="undocat" data-id="${cat.id}" title="바로 전 작업 되돌리기 (Ctrl+Z처럼)">↶ 되돌리기</button>
-        <button class="icon-btn" data-action="delcat" data-id="${cat.id}">삭제</button>
+        <button class="icon-btn" data-action="delcat" data-id="${cat.id}" title="⚠ 관리자 기능 (관리자 비밀번호 두 번)">⚠ 삭제</button>
         <span class="chev ${isOpen?'open':''}">▾</span>
       </div>
     `;
@@ -1629,7 +2159,7 @@ function render(){ requestAnimationFrame(()=>{ try{ placeYard(); }catch(e){} });
     head.querySelector('[data-action="movecat"]').addEventListener('click', (e)=>{
       e.stopPropagation();
       if(!requireName()) return;
-      openMoveCatSheet(cat.id, catItems.length);
+      ADMLOCK.need('분류 상품 전체 이동').then(ok=>{ if(ok) openMoveCatSheet(cat.id, catItems.length); });
     });
 
     head.querySelector('[data-action="undocat"]').addEventListener('click', (e)=>{
@@ -1641,6 +2171,7 @@ function render(){ requestAnimationFrame(()=>{ try{ placeYard(); }catch(e){} });
     head.querySelector('[data-action="delcat"]').addEventListener('click', async (e)=>{
       e.stopPropagation();
       if(!requireName()) return;
+      if(!(await ADMLOCK.need('분류 삭제'))) return;
       if(!confirm(cat.name + ' 분류를 삭제할까요. 안의 상품도 함께 삭제돼요\n삭제 후에도 삭제 복구 버튼으로 되살릴 수 있어요')) return;
       const delItems = items.filter(i=>i.categoryId === cat.id);
       const label = `분류 "${cat.name}" 삭제 (상품 ${delItems.length}개 포함)`;
@@ -1825,11 +2356,11 @@ document.getElementById('itemSaveBtn').addEventListener('click', async ()=>{
   const location = document.getElementById('itemLocationInput').value.trim();
   const name = document.getElementById('itemNameInput').value.trim();
   const qty = roundQty(document.getElementById('itemQtyInput').value);
-  const price = Number(document.getElementById('itemPriceInput').value);
+  const price = priceOf(document.getElementById('itemPriceInput').value);
   const catId = document.getElementById('itemCatSelect').value;
 
   if(!name){ alert('제품명을 입력해라'); return; }
-  if(document.getElementById('itemQtyInput').value.trim() === '' || isNaN(qty)){ alert('수량을 입력해주세요'); return; }
+  if(document.getElementById('itemQtyInput').value.trim() === ''){ alert('수량을 입력해주세요'); return; }
   if(!price && price !== 0){ alert('가격을 입력해라'); return; }
 
   const saveBtn = document.getElementById('itemSaveBtn');
@@ -1861,10 +2392,10 @@ document.getElementById('itemSaveBtn').addEventListener('click', async ()=>{
       if(oldItem.name !== name){
         diffParts.push(`제품명 "${oldItem.name}" → "${name}"`);
       }
-      if(Number(oldItem.qty) !== qty || oldItem.unit !== selectedUnit){
+      if(!sameVal(oldItem.qty, qty) || oldItem.unit !== selectedUnit){
         diffParts.push(`수량 ${formatQty(oldItem.qty)}${oldItem.unit||''} → ${formatQty(qty)}${selectedUnit}`);
       }
-      if(Number(oldItem.price) !== price){
+      if(!sameVal(oldItem.price, price)){
         diffParts.push(`가격 ${formatWon(oldItem.price)} → ${formatWon(price)}`);
       }
       if((oldItem.location||'') !== location){
@@ -1940,7 +2471,7 @@ async function ensureCat(name){
   return ref.id;
 }
 function yardWin(){ const f = (typeof yardFr !== 'undefined' && yardFr) || document.querySelector('.yard-frame'); try{ return f && f.contentWindow; }catch(e){ return null; } }
-function palletOf(name){ const m = String(name||'').trim().match(/^(\S+)\s+(\d{8}|\d{6})(?!\d)/); if(!m) return { no: String(name||'').trim(), d: '' }; return { no: m[1], d: m[2].length === 6 ? '20' + m[2] : m[2] }; }
+function palletOf(name){ const m = String(name||'').trim().match(/^(.+?)\s+(\d{8}|\d{6})(?!\d)(.*)$/); if(!m) return { no: String(name||'').trim(), d: '' }; return { no: m[1], d: (m[2].length === 6 ? '20' + m[2] : m[2]) + m[3] }; }
 let yardQueue = [];
 function placeNext(){
   if(!yardQueue.length) return;
@@ -1976,6 +2507,7 @@ async function moveAllToYard(sourceCat, list){
 }
 document.getElementById('itemDeleteBtn').addEventListener('click', async ()=>{
   if(!requireName()) return;
+  if(!(await ADMLOCK.need('상품 삭제'))) return;
   const item = items.find(i=>i.id === editingItemId);
   if(!confirm(`"${item ? item.name : ''}" 이 상품을 삭제할까요?`)) return;
   if(!item){ itemOverlay.classList.remove('open'); return; }
@@ -2044,10 +2576,22 @@ function renderHistory(){
   historyEl.classList.add('open');
 }
 
+// 0.50 찾기 결과가 화면 위로 지나가 있으면 목록 맨 앞으로 옮겨 보여 줌 (찾기 칸은 맨 위에 그대로)
+function searchToList(){
+  try{
+    const list = document.getElementById('catList'), st = document.getElementById('searchStick');
+    if(!list || !st) return;
+    const want = list.getBoundingClientRect().top - st.getBoundingClientRect().bottom - 4;
+    if(want < -2) window.scrollBy({ top: want, behavior: 'auto' });
+  }catch(e){}
+}
+function searchClearDraw(){ const b = document.getElementById('searchClear'); if(b) b.classList.toggle('on', !!searchInput.value); }
 function runSearch(term){
   searchInput.value = term;
   addHistory(term);
   render();
+  searchClearDraw();
+  searchToList();
   hideHistory();
   searchInput.blur();
 }
@@ -2055,8 +2599,26 @@ function runSearch(term){
 searchInput.addEventListener('focus', renderHistory);
 searchInput.addEventListener('input', ()=>{
   render();
+  searchClearDraw();
+  searchToList();
   renderHistory();
 });
+document.getElementById('searchIco').addEventListener('click', ()=>{ searchInput.focus(); });
+document.getElementById('searchClear').addEventListener('click', (e)=>{
+  e.stopPropagation();
+  searchInput.value = '';
+  render();
+  searchClearDraw();
+  hideHistory();
+});
+// 새 판 알림 띠가 맨 위에 뜨면 찾기 칸은 그 바로 아래에 붙음
+(function(){
+  const bar = document.getElementById('updBar');
+  const fit = ()=>{ const h = bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight : 0; document.documentElement.style.setProperty('--updH', h + 'px'); };
+  try{ if(window.ResizeObserver && bar){ new ResizeObserver(fit).observe(bar); } }catch(e){}
+  try{ if(bar) new MutationObserver(fit).observe(bar, { attributes:true, attributeFilter:['style','class'] }); }catch(e){}
+  window.addEventListener('resize', fit); fit();
+})();
 searchInput.addEventListener('keydown', (e)=>{
   if(e.key === 'Enter'){
     e.preventDefault();
@@ -2126,8 +2688,8 @@ function bulkAddRow(data){
       <option value="박스">박스</option>
       <option value="묶음">묶음</option>
     </select>
-    <input type="number" class="b-qty" inputmode="decimal" step="any" value="${data.qty!==undefined && data.qty!=='' ? data.qty : ''}">
-    <input type="number" class="b-price" inputmode="numeric" value="${data.price!==undefined && data.price!=='' ? data.price : ''}">
+    <input type="text" class="b-qty" inputmode="text" autocomplete="off" value="${data.qty!==undefined && data.qty!=='' ? escapeHtml(String(data.qty)) : ''}">
+    <input type="text" class="b-price" inputmode="text" autocomplete="off" value="${data.price!==undefined && data.price!=='' ? escapeHtml(String(data.price)) : ''}">
     <button type="button" class="row-del">×</button>
   `;
   row.querySelector('.b-unit').value = data.unit || '개';
@@ -2208,7 +2770,7 @@ document.getElementById('bulkSaveBtn').addEventListener('click', async ()=>{
     const location = row.querySelector('.b-loc').value.trim();
     const unit = row.querySelector('.b-unit').value;
     const qty = roundQty(row.querySelector('.b-qty').value);
-    const price = Number(row.querySelector('.b-price').value);
+    const price = priceOf(row.querySelector('.b-price').value);
 
     if(!name && !row.querySelector('.b-qty').value && !row.querySelector('.b-price').value) return;
 
@@ -2346,8 +2908,9 @@ document.getElementById('btnExcelDownload').addEventListener('click', ()=>{
 });
 
 // 엑셀 업로드로 일괄 수정
-document.getElementById('btnExcelUpload').addEventListener('click', ()=>{
+document.getElementById('btnExcelUpload').addEventListener('click', async ()=>{
   if(!requireName()) return;
+  if(!(await ADMLOCK.need('엑셀 업로드로 수정'))) return;
   document.getElementById('excelUploadInput').click();
 });
 
@@ -2400,7 +2963,7 @@ document.getElementById('excelUploadInput').addEventListener('change', async (e)
       const unitRaw = String(r['수량단위']||'개').trim();
       const unit = validUnits.includes(unitRaw) ? unitRaw : '개';
       const qty = roundQty(r['수량']) || 0;
-      const price = Number(r['가격']) || 0;
+      const price = priceOf(r['가격']);
       const idKey = Object.keys(r).find(k=>k.startsWith('ID'));
       const id = idKey ? String(r[idKey]||'').trim() : '';
 
@@ -2411,8 +2974,8 @@ document.getElementById('excelUploadInput').addEventListener('change', async (e)
           (existing.location||'') !== location ||
           existing.name !== name ||
           existing.unit !== unit ||
-          Number(existing.qty) !== qty ||
-          Number(existing.price) !== price ||
+          !sameVal(existing.qty, qty) ||
+          !sameVal(existing.price, price) ||
           existing.categoryId !== catId
         );
         if(changed){
@@ -2472,6 +3035,7 @@ async function saveToTrash(entry){
 
 // 파이어베이스는 한 번에 500건까지만 묶어서 저장돼서 나눠서 보낸다
 async function commitInChunks(ops){
+  if(!ADMLOCK.hit()) throw new Error('기계 접근으로 보고 막았습니다');
   const CHUNK = 450;
   for(let i=0; i<ops.length; i+=CHUNK){
     const batch = writeBatch(db);
@@ -2688,7 +3252,7 @@ const scPlainChrome = /Chrome\//.test(scUA) && !/Edg\/|OPR\/|Whale\/|SamsungBrow
 const scMac = /Macintosh|Mac OS X/.test(scUA) && !shIOS;
 const scInApp = /KAKAOTALK|NAVER\(|NAVER\b|Line\/|BAND\/|FB_IAB|FBAN|Instagram|DaumApps|; wv\)|flow/i.test(scUA), scKakao = /KAKAOTALK/i.test(scUA);
 const scStandalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-if(scStandalone && (shAnd || shIOS)) document.getElementById('btnInst').style.display = 'none';  // 0.25 PC는 앱 창 안에서도 단추를 보여 준다
+/* 0.28 (지침 37): 모바일 폰 앱 화면에서도 단추를 보여 준다 */  // 0.25 PC는 앱 창 안에서도 단추를 보여 준다
 function scDownload(name, blob){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(()=>{ try{ URL.revokeObjectURL(a.href); a.remove(); }catch(e){} }, 4000); }
 function scEsc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function scUuid(){ return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c=>{ const r = Math.random()*16|0; return (c==='x' ? r : (r&3|8)).toString(16).toUpperCase(); }); }
@@ -2702,7 +3266,7 @@ function winIconPs(where){ const W = typeof where === "object" && where ? where 
     "$url=" + psq(SC.url), "$name=" + psq(SC.name), "$pref=" + psq(pref),
     "$h=Join-Path $env:LOCALAPPDATA 'SerogochimStock'; New-Item -ItemType Directory -Force $h | Out-Null",
     "$ico=Join-Path $h 'serogochim_21.ico'",
-    "[IO.File]::WriteAllBytes($ico,[Convert]::FromBase64String(" + psq(ICONICO_B64) + "))",
+    "try{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12}catch{}; Invoke-WebRequest -UseBasicParsing 'https://ds4eqm-lgtm.github.io/inventory/favicon.ico?v=" + ICON_V + "' -OutFile $ico",
     "$pf=$env:ProgramFiles; $px=${env:ProgramFiles(x86)}; $la=$env:LOCALAPPDATA",
     "$c=@{chrome=@(\"$pf\\Google\\Chrome\\Application\\chrome.exe\",\"$px\\Google\\Chrome\\Application\\chrome.exe\",\"$la\\Google\\Chrome\\Application\\chrome.exe\");edge=@(\"$px\\Microsoft\\Edge\\Application\\msedge.exe\",\"$pf\\Microsoft\\Edge\\Application\\msedge.exe\");whale=@(\"$pf\\Naver\\Naver Whale\\Application\\whale.exe\",\"$px\\Naver\\Naver Whale\\Application\\whale.exe\",\"$la\\Naver\\Naver Whale\\Application\\whale.exe\")}",
     "$exe=$null; foreach($k in @($pref,'chrome','edge','whale')){ foreach($e in $c[$k]){ if(-not $exe -and (Test-Path $e)){$exe=$e} } }",
@@ -2714,8 +3278,13 @@ function winIconPs(where){ const W = typeof where === "object" && where ? where 
     "if($exe){$s.TargetPath=$exe; $s.Arguments='--app='+$url; $s.WorkingDirectory=Split-Path $exe}else{$s.TargetPath=$url}",
     "if(Test-Path $ico){$s.IconLocation=$ico+',0'}",
     "$s.Description=$name; $s.Save() }",
-    "try{& (Join-Path $env:SystemRoot 'System32\\ie4uinit.exe') -show}catch{}"
-  ].join('\r\n');
+    "try{& (Join-Path $env:SystemRoot 'System32\\ie4uinit.exe') -show}catch{}",
+    // 0.28 (지침 37): 시작 화면·작업 표시줄 고정을 해 보고, 윈도우가 막으면 한 번 누를 곳을 알려 준다
+    (W.startpin || W.bar) ? "$p=Join-Path ([Environment]::GetFolderPath('Programs')) ($name+'.lnk'); $tip=@(); function Pin($re){try{$v=@((New-Object -ComObject Shell.Application).Namespace((Split-Path $p)).ParseName((Split-Path $p -Leaf)).Verbs()|?{($_.Name -replace '&','') -match $re});if($v.Count){$v[0].DoIt();return 1}}catch{};0}" : '',
+    W.startpin ? "if(!(Pin '시작 화면에 고정|Pin to Start')){$tip+='시작 화면 고정: 시작 → 모든 앱 → '+$name+' 오른쪽 단추 → [시작 화면에 고정]'}" : '',
+    W.bar ? "if(!(Pin '작업 표시줄에 고정|Pin to taskbar')){$tip+='작업 표시줄 고정: 윈도우가 막습니다. 바탕화면 아이콘 오른쪽 단추 → [작업 표시줄에 고정] (윈도우 11은 [추가 옵션 표시] 안)'}" : '',
+    typeof where === 'object' ? "$m='바로가기를 만들었습니다.'; if($tip.Count){$m+=\"`n`n한 번만 직접 해 주세요:`n\"+($tip -join \"`n\")}; (New-Object -ComObject WScript.Shell).Popup($m,0,$name,64)|Out-Null" : ''
+  ].filter(Boolean).join('\r\n');
 }
 function winIconBat(where){ return '@echo off\r\npowershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand ' + scB64utf16(winIconPs(where)) + '\r\n(goto) 2>nul & del "%~f0"\r\n'; }
 const SC_WHERE = { desk:['serogochim_icon', '바탕화면에 아이콘이 생깁니다'], start:['serogochim_start', '시작 메뉴에 들어갑니다'], auto:['serogochim_auto', '컴퓨터를 켤 때마다 저절로 열립니다'], autooff:['serogochim_auto_off', '켤 때 자동으로 열기가 꺼집니다'] };
@@ -2731,18 +3300,20 @@ function scOptions(){ const phone = shAnd || shIOS;
 function scMake(where){
   if(where === 'desk'){ doShortcut(); return; }
   winIcon(where); }
-function scChoose(){
-  if(!scWin){ instSheet(SC === SC_MAIN ? '바로가기 설치' : SC.label + ' 바로가기', (shAnd || shIOS ? '홈 화면에' : '바탕화면에') + ' 바로가기를 설치하시겠습니까?', ()=> scMake('desk'));
-    document.getElementById('instGo').textContent = '설치'; document.getElementById('instClose').textContent = '닫기'; return; }
-  let had = {}; try{ had = JSON.parse(localStorage.getItem('serogochim_sc_pick') || '{}'); }catch(e){}
-  const pick = { desk: had.desk !== false, start: had.start !== false, auto: !!had.auto };
-  const row = (k, t)=> `<label class="sc-chk"><input type="checkbox" data-k="${k}" ${pick[k] ? 'checked' : ''}><span>${t}</span></label>`;
-  instSheet(SC === SC_MAIN ? '바로가기 설치' : SC.label + ' 바로가기 설치', '<div class="sc-opts">' + row('desk', '🖥️ 바탕화면에 바로가기') + row('start', '📋 시작 메뉴에 넣기') + row('auto', '⏻ 컴퓨터 켤 때 같이 시작')
-    + '<div class="sc-tip">작업 표시줄에 고정하려면 설치 뒤 아이콘을 오른쪽 단추로 눌러 [작업 표시줄에 고정]을 누르세요.</div></div>', ()=>{
-      const w = {}; document.querySelectorAll('#instText [data-k]').forEach(c=> w[c.dataset.k] = c.checked);
-      try{ localStorage.setItem('serogochim_sc_pick', JSON.stringify(w)); }catch(e){}
-      scInstallWin(w); });
-  document.getElementById('instGo').textContent = '설치'; document.getElementById('instClose').textContent = '닫기';
+function scChoose(had){  // 0.28 (지침 37): 같이 시작 / 시작 화면 고정 / 작업 표시줄 고정 / 바탕화면 바로가기를 체크로 고른다
+  let pk = {}; try{ pk = JSON.parse(localStorage.getItem('serogochim_sc_pick') || '{}'); }catch(e){}
+  const phone = shAnd || shIOS;
+  const rows = scWin ? [['auto','⏻ 컴퓨터 켤 때 같이 시작','윈도우를 켜면 저절로 열립니다',!!pk.auto,1],['startpin','📋 시작 화면 고정','시작 메뉴에 넣고 시작 화면에 고정해 봅니다',pk.startpin!==false,1],['bar','📌 작업 표시줄 고정','윈도우가 막으면 한 번 누를 곳을 알려 드립니다',pk.bar!==false,1],['desk','🖥️ 바탕화면 바로가기','바탕화면에 INVENTORY 아이콘을 만듭니다',pk.desk!==false,1]]
+    : phone ? [['auto','⏻ 모바일 폰 켤 때 같이 시작',shIOS?'아이폰·아이패드는 허락하지 않습니다':'웹 화면은 안드로이드가 저절로 켜지 못하게 막습니다',false,0],['startpin','📋 앱 목록에 넣기','홈 화면 아이콘을 만들면 함께 들어갑니다',true,0],['bar','📌 홈 화면 아래 줄(독) 고정','만든 아이콘을 길게 눌러 아래 줄로 옮겨 주세요',false,0],['desk','📱 홈 화면 아이콘','홈 화면에 INVENTORY 아이콘을 만듭니다',true,1]]
+    : [['auto','⏻ 컴퓨터 켤 때 같이 시작','설치 뒤 Dock 아이콘 오른쪽 단추 → [옵션] → [로그인 시 열기]',false,0],['startpin','📋 앱 목록에 넣기','설치하면 함께 들어갑니다',true,0],['bar','📌 Dock 고정','설치 뒤 Dock 아이콘 오른쪽 단추 → [옵션] → [Dock에 유지]',false,0],['desk','🖥️ 바탕화면 바로가기','바탕화면에 바로가기를 만듭니다',true,1]];
+  const row = r=> `<label class="sc-chk"${r[4]?'':' style="opacity:.55"'}><input type="checkbox" data-k="${r[0]}" ${r[3] ? 'checked' : ''} ${r[4] ? '' : 'disabled'}><span>${r[1]}<br><small>${r[2]}</small></span></label>`;
+  instSheet(had ? '바로가기를 새 아이콘으로 바꾸시겠습니까?' : '바탕화면 바로가기를 설치하시겠습니까?', '<div class="sc-opts">원하는 것을 체크하고 [설치]를 눌러 주세요.' + rows.map(row).join('') + (scWin ? '<div class="sc-tip">[설치]를 누르면 작은 파일 serogochim_icon을 받습니다. 한 번 열면 고른 곳에 아이콘이 생기고 결과 창이 뜹니다.</div>' : '') + '</div>', ()=>{
+      const w = {}; document.querySelectorAll('#instText [data-k]').forEach(c=>{ if(!c.disabled) w[c.dataset.k] = c.checked; });
+      try{ localStorage.setItem('serogochim_sc_pick', JSON.stringify(w)); localStorage.setItem('serogochim_icon_v', ICON_V); }catch(e){}
+      if(!scWin){ if(w.desk) doShortcut(); else shToast('고른 것이 없어 아무것도 만들지 않았습니다', 5000); return; }
+      w.start = !!(w.startpin || w.bar);
+      winIcon(w); });
+  document.getElementById('instGo').textContent = had ? '새 아이콘으로 설치' : '설치'; document.getElementById('instClose').textContent = '취소';
 }
 // 윈도우 설치: 크롬·엣지가 직접 설치할 수 있으면 그 창(바탕화면·시작 메뉴를 만들어 줌), 켤 때 같이 시작은 작은 파일로 덧붙임
 function scInstallWin(w){
@@ -2808,13 +3379,7 @@ function pcFile(){
     return; }
   if(scMac){ macShortcut(); return; }
   linuxShortcut(); }
-document.getElementById('btnInst').addEventListener('click', ()=>{
-  if(!shAnd && !shIOS){ try{ localStorage.setItem('serogochim_sc_made', '1'); }catch(e){}
-    askYes('새로고침 재고관리 바탕화면에 바로가기 실행하시겠습니까?', pcInstall); document.getElementById('instTitle').textContent = '바탕화면 바로가기'; document.getElementById('instGo').textContent = '네, 실행하기'; return; }
-  SC = SC_MAIN;
-  if(instEv && !scWin){ try{ localStorage.setItem('serogochim_sc_made', '1'); }catch(e){} doShortcut(); return; }  // 휴대폰 크롬은 자기 "설치하시겠습니까?" 창이 바로 뜨므로 한 번만 묻게
-  let had = false; try{ had = !!localStorage.getItem('serogochim_sc_made'); localStorage.setItem('serogochim_sc_made', '1'); }catch(e){}
-  scChoose(); });
+document.getElementById('btnInst').addEventListener('click', ()=>{ SC = SC_MAIN; let had = false; try{ had = !!localStorage.getItem('serogochim_sc_made'); localStorage.setItem('serogochim_sc_made', '1'); }catch(e){} scChoose(had); });  // 0.28 (지침 37) PC·모바일 폰 모두 체크로 고르기
 // 0.21 아이콘에 글자(INVENTORY)를 넣었으므로, 예전 아이콘을 만든 기기에는 한 번 바꿀지 묻는다
 const ICON_V = '24';
 document.getElementById('btnInst').addEventListener('click', ()=>{ try{ localStorage.setItem('serogochim_icon_v', ICON_V); }catch(e){} });
@@ -2874,7 +3439,8 @@ function applyDeepCat(){
 }
 
 // 0.5 새 버전 알림: 켤 때 version.json을 보고, 더 새 판이 있으면 왼쪽 위에 알림. [업데이트] 한 번이면 새 판으로 다시 열림 (재고 기록은 그대로)
-const APP_VER = '0.27';
+const APP_VER = '0.50';  // 0.50 (2026-12-23) 제품명 찾기 칸(🔍 돋보기)을 화면 맨 위에 늘 붙여 둠: 아래로 얼마나 내려가 있든 숨지 않고, 찾으면 목록 맨 앞으로 옮겨 결과를 보여 줌, [✕]로 찾기 지우기 · 0.49 (2026-12-22) 야적장(Ver 0.83) 칸을 넣고·고치고·비우고·옮긴 것도 변경 기록·고친 이력에 함께 나옴 (야적장 이력과 서로 맞음), 야적장 줄은 [야적장 고친 이력에서 되돌리기 열기] · 0.48 (2026-12-22) 직원 기기가 옛 판이어도 재고 변경이 플로우에 빠짐없이 올라감 (재고관리를 열어 둔 기기 하나가 기록을 보고 한 번만 올림) · 0.47 (2026-12-22) 업데이트해도 관리자 비밀번호 다시 묻지 않기, 지문은 비밀번호 바뀜과 상관없이 그대로 (안의 야적장 Ver 0.82도 같음) · 0.46 (2026-12-21) 안의 야적장 화면(Ver 0.81)이 칸을 바꾸면 스스로 플로우 방에 바로 올림, 플로우 글 시각을 늘 한국 시각으로 · 0.45 (2026-12-21) ⚠ 관리자 [📮 플로우 알림 연결] 창: 플로우 웹훅 주소(방마다 하나, 그 방에 글쓰기만 되는 주소)를 넣으면 재고가 바뀌는 그 순간 바꾼 기기에서 바로 그 방(대표님 방 먼저, 실장님 재고방)에 글이 올라감 (실시간) · 0.44 (2026-12-21) 재고 변동 플로우 알림을 대표님께도 (알림봇 메시지·다른 프로젝트 여러 곳) · 0.43 (2026-12-21) 재고 변동(상품 추가·고침·삭제·이동, 야적장 넣음·비움)을 몇 분마다 플로우 실장님 재고방에 글로 올림 (깃허브 Actions, 오늘 변동분부터) · 0.42 (2026-12-21) 안에 들어 있는 야적장 팔레트 배치도를 재고관리 저장소에서 함께 올림 (Ver 0.79, 모든 칸 괄호·기호), 앞으로 둘 중 하나가 바뀌면 둘 다 함께 · 0.41 (2026-12-21) 수량·가격 칸에도 숫자·글자·괄호·특수기호를 넣을 수 있음 (예: 80 (69박스)), 글자 자판으로 열림, 숫자만 넣으면 예전처럼 합계 계산 · 야적장으로 보낼 때 제품명에 괄호가 있어도 번호·생산일자를 바르게 나눔 · 0.40 (2026-12-16) 버전 표기를 'Ver 0.40'처럼 (V 대문자·er 소문자·한 칸 띄움) · 0.39 (2026-12-14) 새 판이 있으면 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡임 (받기·설치를 기다리는 동안, 저절로 바꾸기가 막혔을 때) · 0.38 (2026-12-11) 모든 칸(찾기·품번·수량·날짜·메모) 넓은 글자(전각)를 보통 글자로, 한글 입력기 조합 중에는 칸을 고쳐 쓰지 않음 · 0.36 (2026-12-11) 비밀번호 칸 넓은 글자(전각)·한글 자판 글자를 보통 글자로, 예전 비밀번호도 열림 · 0.37 잠금(관리자 확인) 창이 떠 있어도 저절로 업데이트, % 띠가 잠금 창 위에 보임
+//  // 0.33·0.34·0.35 (2026-12-11 지침 51·52·53): [◀ 뒤로 되돌리기]·[앞으로 되돌리기 ▶] 짝, 누르기 전 미리 보기, 알림·기록 연월일 시분초 //  // 0.32 (2026-12-10): 고친 이력(초까지·전→후)·[↶ 직전 취소](분류 상관없이)·[↶ 이 고침 전으로 되돌리기]·[↷ 다시 하기] (지침 50)  // 0.31 (2026-12-10): 비밀번호 창·설정 창에 [👆 지문 추가]  // 0.30 (2026-12-10): 비밀번호 칸 저장·자동 채움·복사 붙여넣기 막기, 관리자 기능은 들어갈 때마다 묻기 (지침 49)
 const VER_URL = 'https://ds4eqm-lgtm.github.io/inventory/version.json';
 function verNum(v){ const p = String(v||'0').split('.'); return [parseInt(p[0])||0, parseInt(p[1])||0]; }
 function verNewer(a, b){ const x = verNum(a), y = verNum(b); return x[0] > y[0] || (x[0] === y[0] && x[1] > y[1]); }
@@ -2883,21 +3449,26 @@ function updShow(t, p){ const b = document.getElementById('updBar'); b.style.dis
   document.getElementById('updGo').style.display = 'none'; document.getElementById('updLater').style.display = 'none';
   document.getElementById('updUb').style.display = 'block'; document.getElementById('updB').style.width = Math.max(0, Math.min(100, p)) + '%'; }
 let updAt = 0, updRun = false;
-function updGoNow(v, url){ updRun = true; updShow('① 새 판 ' + v + ' 받는 중 0%', 0);
-  let p = 0; const t1 = setInterval(()=>{ p = Math.min(90, p + 15); updShow('① 새 판 ' + v + ' 받는 중 ' + p + '%', p); }, 200);
+function updGoNow(v, url){ updRun = true; UPDBLINK.on('btnUpdNow', v, '지금 받아서 설치하는 중입니다.'); updShow('① 새 판 Ver ' + v + ' 받는 중 0%', 0);
+  let p = 0; const t1 = setInterval(()=>{ p = Math.min(90, p + 15); updShow('① 새 판 Ver ' + v + ' 받는 중 ' + p + '%', p); }, 200);
   const fin = ()=>{ clearInterval(t1); let q = 0; updShow('① 새 판 100% 받음 ✔ → ② 설치 중 0%', 0);
     const t2 = setInterval(()=>{ q = Math.min(100, q + 20); updShow('① 새 판 100% 받음 ✔ → ② 설치 중 ' + q + '%', q); if(q >= 100){ clearInterval(t2); location.replace(url); } }, 150); };
   let done = false; const once = ()=>{ if(done) return; done = true; fin(); };
   fetch(url.split('#')[0], { cache:'reload' }).catch(()=>{}).then(once); setTimeout(once, 8000); }
 (function(){ try{ const q = new URLSearchParams(location.search).get('v'); if(q && q === APP_VER && sessionStorage.getItem('serogochim_auto_' + q)){
-  updShow('② 설치 100% ✔ 새 판(' + APP_VER + ')으로 바뀌었습니다. 재고 기록은 그대로입니다.', 100); setTimeout(()=>{ document.getElementById('updBar').style.display = 'none'; }, 8000); } }catch(e){} })();
+  updShow('② 설치 100% ✔ 새 판(Ver ' + APP_VER + ')으로 바뀌었습니다. 재고 기록은 그대로입니다.', 100); setTimeout(()=>{ document.getElementById('updBar').style.display = 'none'; }, 8000); } }catch(e){} })();
+// 0.39 새 판이 있으면 [⟳ 업데이트] 깜빡임: 저절로 바꾸기가 두 번 막혔으면 눌러 달라고 알림
+document.querySelectorAll('.ver-tag').forEach(e=>{ e.textContent = 'Ver ' + APP_VER; }); // 0.39: 맨 위 판 번호가 0.35에 머물러 있던 것 바로잡음 (늘 지금 판을 보임)
+function n0Why(v){ let n = 0; try{ n = parseInt(sessionStorage.getItem('serogochim_auto_' + v) || '0', 10) || 0; }catch(e){}
+  return n >= 2 || location.protocol === 'file:' ? '저절로 바꾸기가 막혔습니다. 이 단추를 누르면 지금 바로 바꿉니다.' : ''; }
 function checkUpdate(){
   if(updRun) return; updAt = Date.now();
   fetch(VER_URL + '?t=' + Date.now(), { cache:'no-store' }).then(r=> r.ok ? r.json() : null).then(j=>{
-    if(!j || !j.ver || !verNewer(j.ver, APP_VER)) return;
+    if(!j || !j.ver || !verNewer(j.ver, APP_VER)){ UPDBLINK.off('btnUpdNow'); return; }
+    UPDBLINK.on('btnUpdNow', j.ver, n0Why(j.ver));
     let n = 0; try{ n = parseInt(sessionStorage.getItem('serogochim_auto_' + j.ver) || '0', 10) || 0; }catch(e){}
-    if(n < 2 && location.protocol !== 'file:'){ const go = ()=>{ const a = document.activeElement;
-        if(document.querySelector('.overlay.open') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){ updShow('새 판 ' + j.ver + '이 있습니다. 적고 있는 것을 마치면 저절로 바뀝니다.', 0); setTimeout(go, 4000); return; }
+    if(n < 2 && location.protocol !== 'file:'){ const go = ()=>{ /* 2026-12-11 잠금 창 비밀번호 칸은 적는 중으로 보지 않음 */ const a = (document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.alk-bg')?null:document.activeElement);
+        if(document.querySelector('.overlay.open') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){ UPDBLINK.on('btnUpdNow', j.ver, '적고 있는 것을 마치면 저절로 바뀝니다. 지금 바로 바꾸려면 이 단추를 누르세요.'); updShow('새 판 Ver ' + j.ver + '이 있습니다. 적고 있는 것을 마치면 저절로 바뀝니다.', 0); setTimeout(go, 4000); return; }
         try{ sessionStorage.setItem('serogochim_auto_' + j.ver, String(n + 1)); }catch(e){}
         const u = location.href.split('#')[0].split('?')[0];
         updGoNow(j.ver, u + '?' + (APPQ ? 'app=' + encodeURIComponent(APPQ) + '&' : '') + 'v=' + encodeURIComponent(j.ver) + '&r=' + Date.now().toString(36) + (location.hash || '')); };
@@ -2920,13 +3491,13 @@ document.getElementById('btnUpdNow').addEventListener('click', ()=>{
   fetch(VER_URL + '?t=' + Date.now(), { cache:'no-store' }).then(r=> r.ok ? r.json() : null).then(j=>{
     back();
     if(!j || !j.ver){ shToast('새 판을 확인하지 못했습니다. 인터넷을 확인한 뒤 다시 눌러 주세요', 7000); return; }
-    if(!verNewer(j.ver, APP_VER)){ shToast('지금 쓰는 ver ' + APP_VER + '가 최신판입니다', 6000); return; }
+    if(!verNewer(j.ver, APP_VER)){ UPDBLINK.off('btnUpdNow'); shToast('지금 쓰는 Ver ' + APP_VER + '가 최신판입니다', 6000); return; }
     try{ sessionStorage.setItem('serogochim_auto_' + j.ver, '1'); }catch(e){}
     const u = location.protocol === 'file:' ? SHARE_URL : location.href.split('#')[0].split('?')[0];
     updGoNow(j.ver, u + '?' + (APPQ ? 'app=' + encodeURIComponent(APPQ) + '&' : '') + 'v=' + encodeURIComponent(j.ver) + '&r=' + Date.now().toString(36) + (location.hash || ''));
   }).catch(()=>{ back(); shToast('새 판을 확인하지 못했습니다. 인터넷을 확인한 뒤 다시 눌러 주세요', 7000); });
 });
-setInterval(checkUpdate, 30 * 60 * 1000);
+setInterval(checkUpdate, 10 * 60 * 1000); // 0.39: 10분마다 확인 → 새 판이면 단추 깜빡임
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && Date.now() - updAt > 10 * 60 * 1000) checkUpdate(); });
 
 // 0.5 지금 접속 중: 켜 둔 휴대폰·PC마다 30초마다 "살아 있음"을 남기고, 2분 안에 소식이 있는 사람만 보여 준다
