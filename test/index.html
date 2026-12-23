@@ -902,7 +902,7 @@ l.setAttribute('href',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'ap
 <div class="upd-bar" id="updBar"><span id="updText">새 버전이 있습니다. 업데이트하시겠습니까?</span><button type="button" id="updGo">업데이트</button><button type="button" id="updLater">나중에</button><div class="ub" id="updUb" style="display:none"><i id="updB"></i></div></div>
 <header>
   <div class="header-top">
-    <div class="title-wrap"><h1 class="h1-ver"><img class="app-ico" id="appIco" src="icon-192.png?v=24" alt="INVENTORY" title="새로고침 재고관리 아이콘 (INVENTORY / 인벤토리, 재고). 모바일 폰 홈 화면·PC 바탕화면 아이콘도 이 그림입니다"><span class="status-dot" id="statusDot"></span><span class="ver-tag">Ver 0.50</span><span data-lbl="title">새로고침 재고관리</span></h1><div class="sync-line"><span class="sync-time" id="syncTime">동기화 중…</span><button type="button" class="sync-btn" id="btnSync" title="지금 최신 자료로 다시 맞추기">⟳ 동기화</button></div></div>
+    <div class="title-wrap"><h1 class="h1-ver"><img class="app-ico" id="appIco" src="icon-192.png?v=24" alt="INVENTORY" title="새로고침 재고관리 아이콘 (INVENTORY / 인벤토리, 재고). 모바일 폰 홈 화면·PC 바탕화면 아이콘도 이 그림입니다"><span class="status-dot" id="statusDot"></span><span class="ver-tag">Ver 0.51</span><span data-lbl="title">새로고침 재고관리</span></h1><div class="sync-line"><span class="sync-time" id="syncTime">동기화 중…</span><button type="button" class="sync-btn" id="btnSync" title="지금 최신 자료로 다시 맞추기">⟳ 동기화</button></div></div>
     <div class="top-right"><div class="tr-row"><button type="button" class="sync-btn upd-now sc-now" id="btnInst" title="누르면 &quot;설치하시겠습니까?&quot;를 묻고, 컴퓨터(모바일 폰) 켤 때 같이 시작 · 시작 화면 고정 · 작업 표시줄 고정 · 바탕화면 바로가기 가운데 원하는 것을 체크로 골라 한 번에 만듭니다. 이미 있으면 새 아이콘으로 바꿉니다">📌 바탕화면 바로가기</button><button type="button" class="sync-btn upd-now" id="btnUpdNow" title="지금 바로 새 판이 있는지 보고, 있으면 받아서 바꿉니다 (재고 기록은 그대로)">⟳ 업데이트</button></div><button type="button" class="user-chip empty" id="userChip">이름 정하기</button></div>
   </div>
   <div class="online-row" id="onlineRow">지금 접속 중: 확인 중…</div>
@@ -1782,6 +1782,62 @@ setTimeout(applyLbls, 0);
   [r, p].forEach(x=>{ const o = document.createElement('option'); o.value = 'floor'; o.textContent = '바닥'; x.appendChild(o); });
   for(let i = 1; i <= 40; i++){ const o = document.createElement('option'); o.value = String(i); o.textContent = i + '번'; r.appendChild(o); }
   for(let i = 1; i <= 20; i++){ const o = document.createElement('option'); o.value = String(i); o.textContent = i + '번'; p.appendChild(o); } })();
+// 0.51 (2026-12-23) 렉 번호·주차장 렉 번호 목록 맨 아래 [➕ 추가 (직접 적기)]: 목록에 없는 번호나 이름(예: 41, A-3, 벽쪽)을 적어 넣으면
+//      그 칸 목록에 더해지고 모든 기기에 함께 보임 (settings/racks). 숫자는 "N번", 글자는 적은 그대로 보임
+function rpTxt(v){ v = String(v||''); return !v ? '없음' : v === 'floor' ? '바닥' : /^\d+$/.test(v) ? v + '번' : v; }
+let rackExtra = { rack:[], park:[] };
+function rpAddOpt(sel, v){ v = String(v||''); if(!v || v === '__add') return; if([...sel.options].some(o=>o.value === v)) return;
+  const o = document.createElement('option'); o.value = v; o.textContent = rpTxt(v);
+  const opts = [...sel.options].filter(x=>x.value && x.value !== 'floor' && x.value !== '__add');
+  const n = /^\d+$/.test(v) ? Number(v) : NaN;
+  let before = sel.querySelector('option[value="__add"]');
+  if(!isNaN(n)){ const b = opts.find(x=>/^\d+$/.test(x.value) && Number(x.value) > n) || opts.find(x=>!/^\d+$/.test(x.value)); if(b) before = b; }
+  sel.insertBefore(o, before); }
+function rpEnsure(){ const r = document.getElementById('itemRackSelect'), p = document.getElementById('itemParkSelect');
+  [r, p].forEach(x=>{ if(!x.querySelector('option[value="__add"]')){ const o = document.createElement('option'); o.value = '__add'; o.textContent = '➕ 추가 (직접 적기)'; x.appendChild(o); } });
+  (rackExtra.rack||[]).forEach(v=>rpAddOpt(r, v)); (rackExtra.park||[]).forEach(v=>rpAddOpt(p, v));
+  try{ items.forEach(it=>{ if(it.rack) rpAddOpt(r, it.rack); if(it.park) rpAddOpt(p, it.park); }); }catch(e){} }
+function rpSet(id, v){ const sel = document.getElementById(id); rpEnsure(); if(v) rpAddOpt(sel, v); sel.value = v || ''; sel.dataset.prev = sel.value; }
+rpEnsure();
+try{ onSnapshot(doc(db,'settings','racks'), (d)=>{ const v = d.exists() ? d.data() : {}; rackExtra = { rack: v.rack || [], park: v.park || [] }; rpEnsure(); }); }catch(e){}
+function rpAsk(sel){
+  const which = sel.id === 'itemParkSelect' ? 'park' : 'rack', nm = which === 'park' ? '주차장 렉 번호' : '렉 번호';
+  const bg = document.createElement('div');
+  bg.style.cssText = 'position:fixed;inset:0;z-index:99995;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px';
+  bg.innerHTML = `<div style="background:#fff;border-radius:14px;padding:18px;width:100%;max-width:400px;box-shadow:0 8px 30px rgba(0,0,0,.3)">
+    <div style="font-size:19px;font-weight:900;margin-bottom:6px">➕ ${nm} 추가</div>
+    <div style="font-size:14px;color:#444;line-height:1.55;margin-bottom:10px">목록에 없는 번호나 이름을 적어 주세요. 숫자만 적으면 "41번"처럼, 글자를 섞으면 적은 그대로(예: A-3, 벽쪽, 2층 위) 들어갑니다. 더한 것은 모든 기기의 ${nm} 목록에 함께 보입니다.</div>
+    <input type="text" id="rpAskIn" maxlength="20" placeholder="예: 41 또는 A-3" style="width:100%;font-size:20px;font-weight:800;padding:12px;border:2px solid #2F6FE0;border-radius:10px;outline:none">
+    <div id="rpAskMsg" style="color:#c0392b;font-size:13.5px;font-weight:700;min-height:18px;margin-top:6px"></div>
+    <div style="display:flex;gap:8px;margin-top:6px"><button type="button" id="rpAskNo" style="flex:1;padding:13px;font-size:17px;font-weight:800;border:1px solid #ccd;border-radius:10px;background:#f2f4f8">닫기</button><button type="button" id="rpAskOk" style="flex:1;padding:13px;font-size:17px;font-weight:800;border:none;border-radius:10px;background:#2F6FE0;color:#fff">추가하기</button></div></div>`;
+  document.body.appendChild(bg);
+  const inp = bg.querySelector('#rpAskIn'), msg = bg.querySelector('#rpAskMsg');
+  const close = (keep)=>{ bg.remove(); if(!keep){ sel.value = sel.dataset.prev || ''; } try{ fitSplit(); }catch(e){} };
+  bg.querySelector('#rpAskNo').onclick = ()=>close(false);
+  const go = async ()=>{
+    let v = inp.value.replace(/\s+/g,' ').trim().replace(/번$/,'').trim();
+    if(/^\d+$/.test(v)) v = String(Number(v));
+    if(!v){ msg.textContent = '번호나 이름을 적어 주세요'; inp.focus(); return; }
+    if(v === '바닥') v = 'floor';
+    if(v === '__add' || v === '없음'){ msg.textContent = '다른 이름을 적어 주세요'; return; }
+    const had = [...sel.options].some(o=>o.value === v);
+    rpAddOpt(sel, v); sel.value = v; sel.dataset.prev = v; close(true);
+    if(!had && v !== 'floor'){
+      const base = which === 'park' ? 20 : 40;
+      if(!(/^\d+$/.test(v) && Number(v) <= base) && !(rackExtra[which]||[]).includes(v)){
+        const nx = { rack: [...(rackExtra.rack||[])], park: [...(rackExtra.park||[])] }; nx[which].push(v); rackExtra = nx;
+        try{ await commitInChunks([{ type:'set', ref: doc(db,'settings','racks'), data: nx }]); addLog(`[${nm} 추가] "${rpTxt(v)}"`); }catch(e){ try{ invToast(nm + ' 목록 저장이 안 됐습니다: ' + (e && e.message || e) + '\n이 상품을 저장하면 이 번호는 그대로 남습니다'); }catch(_){} }
+      }
+    }
+  };
+  bg.querySelector('#rpAskOk').onclick = go;
+  inp.addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); go(); } });
+  setTimeout(()=>inp.focus(), 50);
+}
+['itemRackSelect','itemParkSelect'].forEach(id=>{ const sel = document.getElementById(id);
+  sel.title = (id === 'itemParkSelect' ? '주차장 렉 번호' : '렉 번호') + ': 목록에서 고르거나, 맨 아래 [➕ 추가 (직접 적기)]를 눌러 목록에 없는 번호·이름(예: 41, A-3, 벽쪽)을 적어 더할 수 있습니다. 더한 것은 모든 기기 목록에 함께 보입니다';
+  sel.addEventListener('focus', ()=>{ if(sel.value !== '__add') sel.dataset.prev = sel.value; rpEnsure(); });
+  sel.addEventListener('change', ()=>{ if(sel.value === '__add') rpAsk(sel); else sel.dataset.prev = sel.value; }); });
 // 세 칸 글자: 칸 안에 들어가는 만큼 크게
 function isParkCat(catId){ const c = categories.find(x=>x.id === catId); return !!c && /10번창고/.test(String(c.name||'').replace(/\s+/g,'')); }
 function syncPark(){ const on = isParkCat(document.getElementById('itemCatSelect').value); document.querySelector('#itemOverlay .cat-split').classList.toggle('two', !on); if(!on) document.getElementById('itemParkSelect').value = ''; fitSplit(); }
@@ -2201,8 +2257,8 @@ function render(){ requestAnimationFrame(()=>{ try{ placeYard(); }catch(e){} });
       filteredItems.forEach((it, idx)=>{
         const row = document.createElement('div');
         row.className = 'item-row';
-        const rpTxt = [it.rack ? (it.rack === 'floor' ? '렉 바닥' : '렉 ' + it.rack + '번') : '', (it.park && isParkCat(cat.id)) ? (it.park === 'floor' ? '주차장 바닥' : '주차장 렉 ' + it.park + '번') : ''].filter(Boolean).join(' · ');
-        const locationHtml = (it.location || rpTxt) ? `<div class="item-location">${escapeHtml(it.location || '')}${rpTxt ? '<span class="it-rp">' + escapeHtml(rpTxt) + '</span>' : ''}</div>` : '';
+        const rpT = [it.rack ? (it.rack === 'floor' ? '렉 바닥' : '렉 ' + rpTxt(it.rack)) : '', (it.park && isParkCat(cat.id)) ? (it.park === 'floor' ? '주차장 바닥' : '주차장 렉 ' + rpTxt(it.park)) : ''].filter(Boolean).join(' · ');
+        const locationHtml = (it.location || rpT) ? `<div class="item-location">${escapeHtml(it.location || '')}${rpT ? '<span class="it-rp">' + escapeHtml(rpT) + '</span>' : ''}</div>` : '';
         row.innerHTML = `
           <div class="item-move">
             <button type="button" data-action="up" ${idx===0 || search ? 'disabled' : ''}>▲</button>
@@ -2294,7 +2350,7 @@ let editingSnap = null;
 const SIG_F = ['name','qty','unit','price','location','categoryId','rack','park'];
 function itemSig(it){ if(!it) return null; const o = {}; SIG_F.forEach(k=> o[k] = (it[k] === undefined || it[k] === null) ? '' : String(it[k])); return JSON.stringify(o); }
 function sigDiff(a, b){ const A = JSON.parse(a), B = JSON.parse(b), N = { name:'제품명', qty:'수량', unit:'단위', price:'가격', location:'위치', categoryId:'분류', rack:'렉 번호', park:'주차장 렉 번호' };
-  const v = (k, x)=> k === 'categoryId' ? ((categories.find(c=>c.id===x)||{}).name || x) : (k === 'rack' || k === 'park') ? (!x ? '없음' : x === 'floor' ? '바닥' : x + '번') : k === 'price' ? formatWon(x) : (x || '없음');
+  const v = (k, x)=> k === 'categoryId' ? ((categories.find(c=>c.id===x)||{}).name || x) : (k === 'rack' || k === 'park') ? rpTxt(x) : k === 'price' ? formatWon(x) : (x || '없음');
   return SIG_F.filter(k=> A[k] !== B[k]).map(k=> `${N[k]}: ${v(k, A[k])} → ${v(k, B[k])}`); }
 function openItemSheet(catId, itemId){
   if(!requireName()) return;
@@ -2312,7 +2368,7 @@ function openItemSheet(catId, itemId){
     const item = items.find(i=>i.id === itemId);
     document.getElementById('itemSheetTitle').textContent = '상품 수정';
     document.getElementById('itemLocationInput').value = item.location || '';
-    document.getElementById('itemRackSelect').value = item.rack || ''; document.getElementById('itemParkSelect').value = item.park || '';
+    rpSet('itemRackSelect', item.rack); rpSet('itemParkSelect', item.park);
     document.getElementById('itemNameInput').value = item.name;
     document.getElementById('itemQtyInput').value = item.qty;
     document.getElementById('itemPriceInput').value = item.price;
@@ -2333,7 +2389,7 @@ function openItemSheet(catId, itemId){
     document.getElementById('itemMoveRow').classList.add('hidden');
     document.getElementById('itemSheetTitle').textContent = '상품 추가';
     document.getElementById('itemLocationInput').value = '';
-    document.getElementById('itemRackSelect').value = ''; document.getElementById('itemParkSelect').value = '';
+    rpSet('itemRackSelect', ''); rpSet('itemParkSelect', '');
     document.getElementById('itemNameInput').value = '';
     document.getElementById('itemQtyInput').value = '';
     document.getElementById('itemPriceInput').value = '';
@@ -2378,7 +2434,7 @@ document.getElementById('itemSaveBtn').addEventListener('click', async ()=>{
         if(!ok){ openItemSheet(nowItem.categoryId, nowItem.id); return; }
       }
       const oldItem = nowItem;
-      const rack = document.getElementById('itemRackSelect').value, park = isParkCat(catId) ? document.getElementById('itemParkSelect').value : '';
+      const rack = document.getElementById('itemRackSelect').value.replace(/^__add$/,''), park = isParkCat(catId) ? document.getElementById('itemParkSelect').value.replace(/^__add$/,'') : '';
       const updatePayload = { location, name, unit:selectedUnit, qty, price, categoryId:catId, rack, park, by: userName || '이름없음' };
       if(oldItem.order === undefined){
         const siblingItems = items.filter(i=>i.categoryId === catId && i.id !== editingItemId);
@@ -2401,7 +2457,7 @@ document.getElementById('itemSaveBtn').addEventListener('click', async ()=>{
       if((oldItem.location||'') !== location){
         diffParts.push(`위치 "${oldItem.location||'없음'}" → "${location||'없음'}"`);
       }
-      const rpN = (v, f)=> !v ? '없음' : v === 'floor' ? '바닥' : v + '번';
+      const rpN = (v, f)=> rpTxt(v);
       if((oldItem.rack||'') !== rack) diffParts.push(`렉 ${rpN(oldItem.rack)} → ${rpN(rack)}`);
       if((oldItem.park||'') !== park) diffParts.push(`주차장 렉 ${rpN(oldItem.park)} → ${rpN(park)}`);
       if(oldItem.categoryId !== catId){
@@ -2416,7 +2472,7 @@ document.getElementById('itemSaveBtn').addEventListener('click', async ()=>{
       const siblingItems = items.filter(i=>i.categoryId === catId);
       const insertOrder = computeInsertOrder(siblingItems, name);
       const newPayload = {
-        location, name, unit:selectedUnit, qty, price, categoryId:catId, rack: document.getElementById('itemRackSelect').value, park: isParkCat(catId) ? document.getElementById('itemParkSelect').value : '', by: userName || '이름없음', createdAt: serverTimestamp()
+        location, name, unit:selectedUnit, qty, price, categoryId:catId, rack: document.getElementById('itemRackSelect').value.replace(/^__add$/,''), park: isParkCat(catId) ? document.getElementById('itemParkSelect').value.replace(/^__add$/,'') : '', by: userName || '이름없음', createdAt: serverTimestamp()
       };
       if(insertOrder !== undefined) newPayload.order = insertOrder;
       await snapUndo([catId], `상품 추가: "${name}"`);
@@ -3439,7 +3495,7 @@ function applyDeepCat(){
 }
 
 // 0.5 새 버전 알림: 켤 때 version.json을 보고, 더 새 판이 있으면 왼쪽 위에 알림. [업데이트] 한 번이면 새 판으로 다시 열림 (재고 기록은 그대로)
-const APP_VER = '0.50';  // 0.50 (2026-12-23) 제품명 찾기 칸(🔍 돋보기)을 화면 맨 위에 늘 붙여 둠: 아래로 얼마나 내려가 있든 숨지 않고, 찾으면 목록 맨 앞으로 옮겨 결과를 보여 줌, [✕]로 찾기 지우기 · 0.49 (2026-12-22) 야적장(Ver 0.83) 칸을 넣고·고치고·비우고·옮긴 것도 변경 기록·고친 이력에 함께 나옴 (야적장 이력과 서로 맞음), 야적장 줄은 [야적장 고친 이력에서 되돌리기 열기] · 0.48 (2026-12-22) 직원 기기가 옛 판이어도 재고 변경이 플로우에 빠짐없이 올라감 (재고관리를 열어 둔 기기 하나가 기록을 보고 한 번만 올림) · 0.47 (2026-12-22) 업데이트해도 관리자 비밀번호 다시 묻지 않기, 지문은 비밀번호 바뀜과 상관없이 그대로 (안의 야적장 Ver 0.82도 같음) · 0.46 (2026-12-21) 안의 야적장 화면(Ver 0.81)이 칸을 바꾸면 스스로 플로우 방에 바로 올림, 플로우 글 시각을 늘 한국 시각으로 · 0.45 (2026-12-21) ⚠ 관리자 [📮 플로우 알림 연결] 창: 플로우 웹훅 주소(방마다 하나, 그 방에 글쓰기만 되는 주소)를 넣으면 재고가 바뀌는 그 순간 바꾼 기기에서 바로 그 방(대표님 방 먼저, 실장님 재고방)에 글이 올라감 (실시간) · 0.44 (2026-12-21) 재고 변동 플로우 알림을 대표님께도 (알림봇 메시지·다른 프로젝트 여러 곳) · 0.43 (2026-12-21) 재고 변동(상품 추가·고침·삭제·이동, 야적장 넣음·비움)을 몇 분마다 플로우 실장님 재고방에 글로 올림 (깃허브 Actions, 오늘 변동분부터) · 0.42 (2026-12-21) 안에 들어 있는 야적장 팔레트 배치도를 재고관리 저장소에서 함께 올림 (Ver 0.79, 모든 칸 괄호·기호), 앞으로 둘 중 하나가 바뀌면 둘 다 함께 · 0.41 (2026-12-21) 수량·가격 칸에도 숫자·글자·괄호·특수기호를 넣을 수 있음 (예: 80 (69박스)), 글자 자판으로 열림, 숫자만 넣으면 예전처럼 합계 계산 · 야적장으로 보낼 때 제품명에 괄호가 있어도 번호·생산일자를 바르게 나눔 · 0.40 (2026-12-16) 버전 표기를 'Ver 0.40'처럼 (V 대문자·er 소문자·한 칸 띄움) · 0.39 (2026-12-14) 새 판이 있으면 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡임 (받기·설치를 기다리는 동안, 저절로 바꾸기가 막혔을 때) · 0.38 (2026-12-11) 모든 칸(찾기·품번·수량·날짜·메모) 넓은 글자(전각)를 보통 글자로, 한글 입력기 조합 중에는 칸을 고쳐 쓰지 않음 · 0.36 (2026-12-11) 비밀번호 칸 넓은 글자(전각)·한글 자판 글자를 보통 글자로, 예전 비밀번호도 열림 · 0.37 잠금(관리자 확인) 창이 떠 있어도 저절로 업데이트, % 띠가 잠금 창 위에 보임
+const APP_VER = '0.51';  // 0.51 (2026-12-23) 상품 추가·수정 창의 렉 번호·주차장 렉 번호 목록 맨 아래 [➕ 추가 (직접 적기)]: 목록에 없는 번호·이름(예: 41, A-3, 벽쪽)을 적어 더하면 모든 기기 목록에 함께 보이고 변경 기록에 남음 · 0.50 (2026-12-23) 제품명 찾기 칸(🔍 돋보기)을 화면 맨 위에 늘 붙여 둠: 아래로 얼마나 내려가 있든 숨지 않고, 찾으면 목록 맨 앞으로 옮겨 결과를 보여 줌, [✕]로 찾기 지우기 · 0.49 (2026-12-22) 야적장(Ver 0.83) 칸을 넣고·고치고·비우고·옮긴 것도 변경 기록·고친 이력에 함께 나옴 (야적장 이력과 서로 맞음), 야적장 줄은 [야적장 고친 이력에서 되돌리기 열기] · 0.48 (2026-12-22) 직원 기기가 옛 판이어도 재고 변경이 플로우에 빠짐없이 올라감 (재고관리를 열어 둔 기기 하나가 기록을 보고 한 번만 올림) · 0.47 (2026-12-22) 업데이트해도 관리자 비밀번호 다시 묻지 않기, 지문은 비밀번호 바뀜과 상관없이 그대로 (안의 야적장 Ver 0.82도 같음) · 0.46 (2026-12-21) 안의 야적장 화면(Ver 0.81)이 칸을 바꾸면 스스로 플로우 방에 바로 올림, 플로우 글 시각을 늘 한국 시각으로 · 0.45 (2026-12-21) ⚠ 관리자 [📮 플로우 알림 연결] 창: 플로우 웹훅 주소(방마다 하나, 그 방에 글쓰기만 되는 주소)를 넣으면 재고가 바뀌는 그 순간 바꾼 기기에서 바로 그 방(대표님 방 먼저, 실장님 재고방)에 글이 올라감 (실시간) · 0.44 (2026-12-21) 재고 변동 플로우 알림을 대표님께도 (알림봇 메시지·다른 프로젝트 여러 곳) · 0.43 (2026-12-21) 재고 변동(상품 추가·고침·삭제·이동, 야적장 넣음·비움)을 몇 분마다 플로우 실장님 재고방에 글로 올림 (깃허브 Actions, 오늘 변동분부터) · 0.42 (2026-12-21) 안에 들어 있는 야적장 팔레트 배치도를 재고관리 저장소에서 함께 올림 (Ver 0.79, 모든 칸 괄호·기호), 앞으로 둘 중 하나가 바뀌면 둘 다 함께 · 0.41 (2026-12-21) 수량·가격 칸에도 숫자·글자·괄호·특수기호를 넣을 수 있음 (예: 80 (69박스)), 글자 자판으로 열림, 숫자만 넣으면 예전처럼 합계 계산 · 야적장으로 보낼 때 제품명에 괄호가 있어도 번호·생산일자를 바르게 나눔 · 0.40 (2026-12-16) 버전 표기를 'Ver 0.40'처럼 (V 대문자·er 소문자·한 칸 띄움) · 0.39 (2026-12-14) 새 판이 있으면 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡임 (받기·설치를 기다리는 동안, 저절로 바꾸기가 막혔을 때) · 0.38 (2026-12-11) 모든 칸(찾기·품번·수량·날짜·메모) 넓은 글자(전각)를 보통 글자로, 한글 입력기 조합 중에는 칸을 고쳐 쓰지 않음 · 0.36 (2026-12-11) 비밀번호 칸 넓은 글자(전각)·한글 자판 글자를 보통 글자로, 예전 비밀번호도 열림 · 0.37 잠금(관리자 확인) 창이 떠 있어도 저절로 업데이트, % 띠가 잠금 창 위에 보임
 //  // 0.33·0.34·0.35 (2026-12-11 지침 51·52·53): [◀ 뒤로 되돌리기]·[앞으로 되돌리기 ▶] 짝, 누르기 전 미리 보기, 알림·기록 연월일 시분초 //  // 0.32 (2026-12-10): 고친 이력(초까지·전→후)·[↶ 직전 취소](분류 상관없이)·[↶ 이 고침 전으로 되돌리기]·[↷ 다시 하기] (지침 50)  // 0.31 (2026-12-10): 비밀번호 창·설정 창에 [👆 지문 추가]  // 0.30 (2026-12-10): 비밀번호 칸 저장·자동 채움·복사 붙여넣기 막기, 관리자 기능은 들어갈 때마다 묻기 (지침 49)
 const VER_URL = 'https://ds4eqm-lgtm.github.io/inventory/version.json';
 function verNum(v){ const p = String(v||'0').split('.'); return [parseInt(p[0])||0, parseInt(p[1])||0]; }
