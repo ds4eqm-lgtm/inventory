@@ -1489,7 +1489,7 @@ const trashCol = collection(db, 'trash');
 // 0.4 야적장 칸 위치·숨김 (settings/yard), 바꾸기 전 모습은 undo에 남김
 let yardCfg = null, yardCur = { afterCat:'__top', hidden:false };
 let yardPosDone = false;
-const PAL_URL = 'https://ds4eqm-lgtm.github.io/inventory/pallet/?v=0.82';  // 0.42 재고관리와 함께 올리는 야적장 화면 (기록은 같은 곳, 출입증 없음)
+const PAL_URL = 'https://ds4eqm-lgtm.github.io/inventory/pallet/?v=0.84';  // 0.42 재고관리와 함께 올리는 야적장 화면 (기록은 같은 곳, 출입증 없음)
 let palKey = null, palKeyReady = false, yardFr = null, yardWait = null;
 function palLocalTok(){ try{ const c = JSON.parse(localStorage.getItem('pl1_cfg') || 'null'); return c && c.tok ? String(c.tok) : null; }catch(e){ return null; } }
 function palEnc(t){ return btoa(t.split('').reverse().join('')); }
